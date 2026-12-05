@@ -311,7 +311,7 @@ const AIP=`I'm logging food in my runner app. Estimate what I ate from the photo
 Food | protein g | carbs g | fat g | fibre g
 Example:
 Overnight oats | 37 | 77 | 17 | 13
-Here's what I ate (photo attached, or described here): `;
+If my food isn't in this message yet, reply only: \"Ready! Send me a photo or a quick description of what you ate.\" Then wait for it.\nHere's what I ate (photo attached, or described here): `;
 function parseAI(t){const out=[];String(t).split(/\r?\n/).forEach(line=>{const L=line.replace(/\*\*/g,'').trim();if(!L||/^(food|item)\s*\|/i.test(L)||/^[-|:\s]+$/.test(L))return;
  if(L.includes('|')){const parts=L.split('|').map(x=>x.trim()).filter(Boolean),nums=parts.slice(1).map(x=>parseFloat(String(x).replace(/[^\d.]/g,''))).filter(x=>!isNaN(x));if(parts.length>=5&&nums.length>=4){out.push({n:parts[0].replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').slice(0,60)||'Food',p:nums[0],c:nums[1],f:nums[2],fib:nums[3]});return}}
  const g=re=>{const m=L.match(re);return m?parseFloat(m[1]):null};const p=g(/protein[^\d]{0,12}(\d+(?:\.\d+)?)/i),c=g(/carb(?:s|ohydrates?)?[^\d]{0,12}(\d+(?:\.\d+)?)/i),f=g(/fat[^\d]{0,12}(\d+(?:\.\d+)?)/i),fb=g(/fib(?:re|er)[^\d]{0,12}(\d+(?:\.\d+)?)/i);
