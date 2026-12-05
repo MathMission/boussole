@@ -1,16 +1,17 @@
 # Boussole
 
-A free, private compass for runners. Boussole helps you balance your running, strength training and food in one place.
+A free, private food compass for runners, and for anyone who moves.
 
-It isn't meant to replace Strava or a GPS watch. It answers the everyday questions: what training do I do today, and how much should I eat to fuel it?
+It isn't meant to replace Strava, your watch or your training plan. It answers one everyday question: how much should I eat today to fuel what I'm doing?
 
 ## What it does
 
-- Shows today's workouts and food goals as soon as you open it.
-- Builds a healthy default training week, which you can customise. You can move, remove or mark workouts done.
-- Adjusts strength days and calorie targets by season: base, build, peak, taper, race and recovery.
-- Sets daily protein, carbs, fat and fibre goals based on your training that day.
-- Logs food by copy and paste with any AI chat app (Claude, ChatGPT and others). No typing, no account, no API key.
+- Tell it what kind of exerciser you are: a runner in base training, a runner training for a race, other exercise, or no regular exercise.
+- Each day, tap what you're doing (easy run, intervals, long run, race, strength, cardio and more). Your calorie, protein, carb, fat and fibre goals adjust to match.
+- Log food by copy and paste with any AI chat app (Claude, ChatGPT and others). No typing, no account, no API key.
+- Rings turn yellow when you're a little over a goal and red when you're well over. Protein and fibre turn green when you reach them.
+- Weigh in once a week and your goals adjust to your new weight.
+- Prefer your own numbers? Set your goals for one day or every day.
 
 ## Your data
 
