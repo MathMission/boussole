@@ -118,9 +118,9 @@ const isRest=k=>!Object.keys(dayOf(k).acts).length;
 /* ---------- the numbers ---------- */
 const wtOn=k=>{const w=S.weights.filter(x=>x.d<=k).sort((a,b)=>a.d<b.d?-1:1);return (w.length?w[w.length-1]:S.weights[0]).kg};
 const stepsOf=k=>dayOf(k).steps??S.me.steps;
-function auto(k){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex==='f'?-161:5);
- const A=dayOf(k).acts;let ex=0,cpk=2.5,big=false,run=false,other=false;
- for(const [id,min] of Object.entries(A)){const a=ACTS[id];if(!a)continue;ex+=a.met*kg*min/60;
+function auto(k,noEx){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex==='f'?-161:5);
+ const A=noEx?{}:dayOf(k).acts;let ex=0,cpk=2.5,big=false,run=false,other=false;
+ for(const [id,min] of Object.entries(A)){const a=ACTS[id];if(!a)continue;ex+=(a.met-1)*kg*min/60;
   if(a.run){run=true;let c=a.cpk;if(min>=75)c=Math.max(c,5.5);cpk=Math.max(cpk,c);if(a.big||min>=75)big=true}else{other=true;cpk=Math.max(cpk,a.cpk)}}
  if(run&&other)cpk+=0.5;
  const burn=bmr*1.25+stepsOf(k)*0.00035*kg+ex;
@@ -129,7 +129,12 @@ function auto(k){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex==='f
  let carb=cpk*kg,fat=(cal-pro*4-carb*4)/9;const mf=cal*0.22/9,mx=cal*0.32/9;
  if(fat<mf)fat=mf;if(fat>mx)fat=mx;carb=Math.max(0,(cal-pro*4-fat*9)/4);
  return {cal,p:pro,c:carb,f:fat,fib:Math.max(25,cal/1000*14),burn,def}}
-function goals(k){const c=S.custom[k]||S.custom.all;if(c){return {cal:c.p*4+c.c*4+c.f*9,p:c.p,c:c.c,f:c.f,fib:c.fib,own:S.custom[k]?'day':'all'}}return auto(k)}
+/* your own goals for one day stay as you set them. Your own goals for every day are your rest-day goals:
+   on exercise days Boussole adds what the workouts burn (less your deficit), split between carbs and fat like your own goals. */
+const exBonus=k=>{const a=auto(k);return Math.max(0,(a.burn-auto(k,true).burn)*(1-a.def))};
+function goals(k){const c=S.custom[k]||S.custom.all;if(c){const day=!!S.custom[k],b=day?0:exBonus(k);
+ const cc=c.c*4,fc=c.f*9,sh=cc+fc?cc/(cc+fc):1;
+ return {cal:c.p*4+cc+fc+b,p:c.p,c:c.c+b*sh/4,f:c.f+b*(1-sh)/9,fib:c.fib,own:day?'day':'all',bonus:b,bc:b*sh/4,bf:b*(1-sh)/9}}return auto(k)}
 const foodOf=k=>(S.food[k]||[]);
 const qty=x=>x.q||1;
 const eatenOf=k=>foodOf(k).reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x)}),{p:0,c:0,f:0,fib:0});
@@ -216,7 +221,7 @@ function bind(){
  if($('gotoday'))$('gotoday').onclick=()=>{sel=TODAY;render()};
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const id=b.dataset.act,c0=R(goals(sel).cal);
   setDay(D=>{if(id==='rest')D.acts={};else if(D.acts[id])delete D.acts[id];else{D.acts[id]=ACTS[id].min;if(ACTS[id].run)for(const r in D.acts)if(r!==id&&ACTS[r]&&ACTS[r].run)delete D.acts[r]}});save();render();
-  const c1=R(goals(sel).cal);if(c1!==c0&&!goals(sel).own)toast(`Calorie goal ${c1>c0?'up':'down'} ${Math.abs(c1-c0)} to ${c1.toLocaleString()}.`)});
+  const c1=R(goals(sel).cal);if(c1!==c0&&goals(sel).own!=='day')toast(`Calorie goal ${c1>c0?'up':'down'} ${Math.abs(c1-c0)} to ${c1.toLocaleString()}.`)});
  document.querySelectorAll('[data-mm],[data-mp]').forEach(b=>b.onclick=()=>{const id=b.dataset.mm||b.dataset.mp,up=!!b.dataset.mp;setDay(D=>{D.acts[id]=Math.max(10,Math.min(300,D.acts[id]+(up?15:-15)))});save();render()});
  $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000);if(D.steps===S.me.steps)D.steps=null});save();render()};
  $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000);if(D.steps===S.me.steps)D.steps=null});save();render()};
@@ -265,12 +270,12 @@ ${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':'
  $('pb').onclick=()=>copyText(t,$('cp'),$('fe'))}
 
 /* ---------- goals ---------- */
-function goalSheet(){const A=auto(sel),G=goals(sel),src=S.custom[sel]?'day':S.custom.all?'all':'auto';
+function goalSheet(){const A=auto(sel),G0=goals(sel),G=G0.bonus?{...G0,c:G0.c-G0.bc,f:G0.f-G0.bf}:G0,src=S.custom[sel]?'day':S.custom.all?'all':'auto';
  const GP=`I'm a runner. Please give me my daily food goals. Reply with ONLY one code block and no other text, in this exact format (numbers only):
 Goals | protein g | carbs g | fat g | fibre g
 About me (add anything you like): `;
  openSheet(`<h3>Food goals<button class="x" data-close aria-label="Close">✕</button></h3>
- <p class="note">${src==='auto'?'Boussole works these out from your weight, height, age, steps and the exercise you picked. Change any number to set your own.':'You are using your own goals'+(src==='day'?' for this day.':' every day.')}</p>
+ <p class="note">${src==='auto'?'Boussole works these out from your weight, height, age, steps and the exercise you picked. Change any number to set your own.':'You are using your own goals'+(src==='day'?' for this day.':' every day. These are your rest-day numbers: on exercise days Boussole adds what your workouts burn, mostly as carbs'+(G0.bonus?` (+${R(G0.bonus)} cal today).`:'.'))}</p>
  <div class="row"><div><label for="gp">Protein (g)</label><input id="gp" type="number" inputmode="numeric" value="${R(G.p)}"></div><div><label for="gc">Carbs (g)</label><input id="gc" type="number" inputmode="numeric" value="${R(G.c)}"></div><div><label for="gf">Fat (g)</label><input id="gf" type="number" inputmode="numeric" value="${R(G.f)}"></div><div><label for="gb">Fibre (g)</label><input id="gb" type="number" inputmode="numeric" value="${R(G.fib)}"></div></div>
  <p class="note" id="gcal" style="margin-top:10px"></p>
  <details style="margin-top:6px"><summary class="note" style="cursor:pointer;min-height:32px">Or get goals from your AI app</summary>
@@ -297,7 +302,7 @@ function weightSheet(){const cur=wtOn(TODAY),u=imp()?'lb':'kg';
  ${S.weights.length>1?`<h2 style="margin-top:18px">History</h2>${[...S.weights].sort((a,b)=>a.d<b.d?1:-1).slice(0,12).map(w=>`<div class="fitem"><span class="n">${parse(w.d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><b>${wtTxt(w.kg)}</b><button class="x" data-wrm="${w.d}" aria-label="Delete">✕</button></div>`).join('')}`:''}`);
  $('ws').onclick=()=>{let x=parseFloat($('wv').value);if(!x||x<30||x>700){$('fe').textContent='Enter your weight.';return}const kg=imp()?x/LB:x,c0=R(goals(TODAY).cal);
   S.weights=S.weights.filter(w=>w.d!==TODAY);S.weights.push({d:TODAY,kg});save();closeSheet();render();const c1=R(goals(TODAY).cal);
-  toast(`Saved ${wtTxt(kg)}.`+(c1!==c0&&!goals(TODAY).own?` Today's calorie goal is now ${c1.toLocaleString()}.`:''))};
+  toast(`Saved ${wtTxt(kg)}.`+(c1!==c0&&goals(TODAY).own!=='day'?` Today's calorie goal is now ${c1.toLocaleString()}.`:''))};
  sh.querySelectorAll('[data-wrm]').forEach(b=>b.onclick=()=>{if(S.weights.length<2)return;S.weights=S.weights.filter(w=>w.d!==b.dataset.wrm);save();render();weightSheet()})}
 
 /* ---------- setup & settings ---------- */
