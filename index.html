@@ -3,7 +3,7 @@
 <title>Boussole</title>
 <!-- Boussole: a runner's daily food compass. MIT licence. Data stays in this browser (localStorage). No server. -->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F2F5FA,#10141c);--card:light-dark(#fff,#1a2130);--ink:light-dark(#152033,#e6ecf6);--muted:light-dark(#5a6780,#9aa8c0);--line:light-dark(#DCE3EF,#2b3548);--accent:light-dark(#1F5FD1,#6EA2FF);--on-accent:light-dark(#fff,#0b1426);--track:light-dark(#DFE8F7,#26324a);--chip:light-dark(#E8EEF8,#232d40);--ok:light-dark(#1E8E5A,#5fd39b);--warn:light-dark(#D99A00,#f2c14e);--bad:light-dark(#D23B2F,#ff7b70);--rest:light-dark(#3FA7E8,#7cc6f5)}
+:root{color-scheme:light dark;--bg:light-dark(#F2F5FA,#10141c);--card:light-dark(#fff,#1a2130);--ink:light-dark(#152033,#e6ecf6);--muted:light-dark(#5a6780,#9aa8c0);--line:light-dark(#DCE3EF,#2b3548);--accent:light-dark(#1F5FD1,#6EA2FF);--on-accent:light-dark(#fff,#0b1426);--track:light-dark(#DFE8F7,#26324a);--chip:light-dark(#E8EEF8,#232d40);--ok:light-dark(#1E8E5A,#5fd39b);--warn:light-dark(#D99A00,#f2c14e);--bad:light-dark(#D23B2F,#ff7b70);--rest:light-dark(#3FA7E8,#7cc6f5);--goal:light-dark(#1F5FD1,#6EA2FF);--mt:light-dark(#8A4FD8,#C39BFF)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -30,8 +30,8 @@ h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;ali
 .rings svg{width:100%;max-width:88px;display:block;margin:0 auto}
 .rl{font-size:14px;font-weight:600;margin-top:4px}.rs{font-size:12px;color:var(--muted)}.rs.warn{color:var(--warn);font-weight:600}.rs.bad{color:var(--bad);font-weight:600}.rs.ok{color:var(--ok);font-weight:600}
 .bar{height:8px;border-radius:9px;background:var(--track);overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
-.bar.m{position:relative;overflow:visible;margin-bottom:4px}.bar.m i{max-width:100%}.bar .tk{position:absolute;top:-5px;width:2px;height:18px;margin-left:-1px;background:var(--ink);border-radius:2px}.bar .tk.mt{background:var(--muted);width:3px;margin-left:-1.5px}
-.blg{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 14px}.blg span:last-child{text-align:right}
+.bar.m{position:relative;overflow:visible;margin-bottom:4px}.bar.m i{max-width:100%}.bar .tk{position:absolute;top:-5px;width:3px;height:18px;margin-left:-1.5px;background:var(--goal);border-radius:2px}.bar .tk.mt{background:var(--mt)}
+.blg{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 14px}.blg span:last-child{text-align:right}.blg .lg{color:var(--goal);font-weight:600}.blg .lm{color:var(--mt);font-weight:600}
 .two-btn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
 .btn{display:block;width:100%;border:none;background:var(--accent);color:var(--on-accent);font-size:16px;font-weight:600;border-radius:999px;padding:13px 8px;cursor:pointer;min-height:48px;text-align:center;text-decoration:none;font-family:inherit}
 .btn.ghost{background:var(--chip);color:var(--ink)}
@@ -192,13 +192,14 @@ function render(){
  <div class="card"><h2>Food goals<button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
   <div class="cal"><b style="color:${cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
    <span class="sub ${cl}">calories · ${calSub}</span></div>
-  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i><span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span>▎Goal ${R(G.cal).toLocaleString()}</span><span>┆ Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i></div>`}
+  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i><span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i></div>`}
   <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true))}</div>
   <div class="two-btn"><button class="btn" id="add">+ Add food</button><button class="btn ghost" id="idea">What should I eat?</button></div>
  </div>
 
  <div class="card"><h2>Food${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
   ${L.length?L.map((x,i)=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
+  ${L.length?'<button class="btn ghost" id="cday" style="margin-top:12px">📋 Copy my day</button>':''}
  </div>
 
  <div class="card"><h2>Weight<button class="linkbtn" id="wbtn">Update</button></h2>
@@ -214,6 +215,28 @@ function spark(lw){const pts=lw.slice(-12),ks=pts.map(x=>x.kg),mn=Math.min(...ks
  const xy=pts.map((p,i)=>[pts.length===1?W/2:8+i*(W-16)/(pts.length-1),6+(H-12)*(1-(p.kg-mn)/rg)]);
  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>${xy.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join('')}</svg>`}
 
+/* ---------- copy my day (plain text with emoji bars, to paste in a calendar or notes) ----------
+   Squares use the same colours as the app: 🟦 still under, 🟩 on goal, 🟨 a little over, 🟥 over. */
+const SQ={'':'🟦',ok:'🟩',warn:'🟨',bad:'🟥'};
+const sqBar=(e,g,lv)=>{const n=g>0?Math.min(10,Math.round(e/g*10)):0;return SQ[lv].repeat(n)+'⬜'.repeat(10-n)};
+function dayText(k){const D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(k).burn,showM=M-G.cal>=20;
+ const ccl=showM?(inK>M?'bad':inK>G.cal?'warn':'ok'):level(inK,G.cal,false);
+ const ex=Object.entries(D.acts).map(([id,min])=>`${ACTS[id].n} ${min} min`);
+ const st=stepsOf(k),pct=(e,g)=>g>0?R(e/g*100)+'%':'';
+ const row=(lab,e,g,lv,u)=>`${sqBar(e,g,lv)} ${lab} ${R(e).toLocaleString()}/${R(g).toLocaleString()}${u} · ${pct(e,g)}`;
+ return [`🧭 Boussole · ${parse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}`,
+  `🏃 ${ex.length?ex.join(' + '):'Rest day'} · ${(st/1000).toFixed(st%1000?1:0)}k steps`,
+  row('Calories',inK,G.cal,ccl,''),
+  row('Protein',E.p,G.p,level(E.p,G.p,true),' g'),
+  row('Carbs',E.c,G.c,level(E.c,G.c),' g'),
+  row('Fat',E.f,G.f,level(E.f,G.f),' g'),
+  row('Fibre',E.fib,G.fib,level(E.fib,G.fib,true),' g')].join('\n')}
+function daySheet(){const t=dayText(sel);
+ openSheet(`<h3>Copy my day<button class="x" data-close aria-label="Close">✕</button></h3>
+ <p class="note">Paste it in your calendar or notes. 🟦 still under · 🟩 on goal · 🟨 a little over · 🟥 over</p>
+ <div class="prompt" id="pb" style="font-size:14px;max-height:none"><button class="qc" id="cp">Copy</button>${esc(t)}</div><div class="err" id="fe"></div>`);
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'))}
+
 function setDay(fn){const g=dayOf(sel),D=S.days[sel]||{acts:{...g.acts},steps:null};S.days[sel]=D;fn(D)}
 function bind(){
  $('menu').onclick=settings;
@@ -226,6 +249,7 @@ function bind(){
  $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000);if(D.steps===S.me.steps)D.steps=null});save();render()};
  $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000);if(D.steps===S.me.steps)D.steps=null});save();render()};
  $('add').onclick=foodSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;
+ if($('cday'))$('cday').onclick=daySheet;
  if($('clr'))$('clr').onclick=()=>change(()=>{delete S.food[sel]},'Removed all food for this day.');
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const L=foodOf(sel),x=L[+b.dataset.rm];change(()=>{L.splice(+b.dataset.rm,1);if(!L.length)delete S.food[sel]},`Removed ${x.n}.`)});
  document.querySelectorAll('[data-qm],[data-qp]').forEach(b=>b.onclick=()=>{const L=foodOf(sel),i=+(b.dataset.qm??b.dataset.qp),up=b.dataset.qp!=null,x=L[i],q=qty(x);
