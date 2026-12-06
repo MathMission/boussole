@@ -423,12 +423,13 @@ function offCard(k){const o=offOf(k),ev=o.t==='event';
  <p>${ev?'Enjoy the food and the people. No tracking today.':'No numbers today. Eat when you\'re hungry and enjoy your food.'}</p>
  <p class="note">Your goals and streak aren't affected. ${foodOf(k).length?'Anything you logged is kept.':''}</p>
  <button class="linkbtn" id="offoff">Turn tracking back on</button></div>`}
-function offSheet(){let t='event';
+function offSheet(){let t='event';const mon=monday(sel),others=[...Array(7)].map((_,i)=>addD(mon,i)).filter(d=>d!==sel&&offOf(d));
  openSheet(`<h3>Turn off tracking<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note">Food numbers, rings and meal plans are hidden for ${sel===TODAY?'today':'this day'}. It never counts against you.</p>
  <div class="seg" id="oft"><button data-t="event" class="on">🎉 Special event</button><button data-t="off">🌿 Just a day off</button></div>
  <div id="ofn"><label for="otx">What's the occasion? (optional)</label><input id="otx" maxlength="40" placeholder="School holiday party"></div>
- <button class="btn" id="ofgo" style="margin-top:14px">Turn off tracking</button>`);
+ ${others.length?`<p class="rwarn">You already turned off tracking this week (${others.map(d=>parse(d).toLocaleDateString(undefined,{weekday:'long'})).join(', ')}). Are you sure you want another day off?</p>`:''}
+ <button class="btn" id="ofgo" style="margin-top:14px">${others.length?'Yes, turn it off again':'Turn off tracking'}</button>`);
  $('oft').querySelectorAll('button').forEach(b=>b.onclick=()=>{t=b.dataset.t;$('oft').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('ofn').style.display=t==='event'?'':'none'});
  $('ofgo').onclick=()=>{const note=$('otx').value.trim();closeSheet();change(()=>{S.off=S.off||{};S.off[sel]={t,...(t==='event'&&note?{note}:{})}},t==='event'?'Enjoy! 🎉':'Day off. Enjoy 🌿')}}
 function dayStatus(k){if(offOf(k))return 'off';const L=foodOf(k);if(!L.length)return 'none';const G=goals(k).cal,M=auto(k).burn,e=kcal(eatenOf(k));
