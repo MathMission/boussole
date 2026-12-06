@@ -550,7 +550,7 @@ function bindAdd(){
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
  const t=`I'm a runner tracking my food. ${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}. ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
-${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Before you suggest anything, ask me in one short message: What do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Are you craving anything? Then wait for my answer.
+${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Before you suggest anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Are you craving anything? Then wait for my answer.
 After I answer, suggest 3 simple meal or snack ideas to fill what's left, using what I have (food that needs to be used up first, plus my staples).
 Format every reply with ideas like this:
 1. First, a normal list: each meal with its foods and amounts (grams and cups). Keep it short.
