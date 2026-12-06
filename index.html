@@ -252,6 +252,10 @@ function planned(k){const rd=raceDay(k);if(rd)return {acts:rd.acts,plan:1};const
 const hasRun=k=>Object.keys(dayOf(k).acts).some(id=>ACTS[id]&&ACTS[id].run);
 const runTime=k=>((S.days[k]||{}).rt)||S.me.rt||'';
 const fmtT=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
+/* realistic portions: no giant meals; spread food out on training days */
+const portionTxt=k=>{const tr=Object.keys(dayOf(k).acts).length>0,cap=Math.max(450,Math.min(700,R(goals(k).cal*0.3/50)*50));
+ return `Keep every meal a size one person can really eat: about ${cap} calories at most and one normal plate. ${tr?'This is a training day, so spread the food over 5–6 times: breakfast, lunch and dinner plus snacks, including one before and one after the workout (the after-workout snack can come right before or after lunch).':'This is a rest day: 3 meals, plus 1 snack only if needed.'}`};
+const portionWeek=`Keep every meal a size one person can really eat: about 650 calories at most and one normal plate. On training days spread the food over 5–6 times (breakfast, lunch, dinner, plus a snack before and after the workout); on rest days, 3 meals plus 1 snack only if needed.`;
 function fuelTxt(k){if(!hasRun(k))return '';const t=runTime(k),a=Object.entries(dayOf(k).acts).filter(([id])=>ACTS[id]&&ACTS[id].run).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`).join(' and ');
  return `Run: ${a}${t?' at '+fmtT(t):' (time not set yet: ask me when I run)'}. Time my food around it: a meal with carbs 2–4 hours before (if I run early in the morning, a carb-rich dinner the night before and a small breakfast), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". For an easy run under an hour this matters less, so keep it light and simple.`}
 function dayOf(k){const o=S.days[k];if(o&&o.acts)return o;const p=planned(k);return {...p,acts:{...p.acts},steps:o?o.steps??null:null,vid:o?o.vid:undefined,guess:1}}
@@ -597,6 +601,7 @@ ${foodOf(k).length?`I already ate: ${foodOf(k).map(x=>x.n).join(', ')} (${R(kcal
 ${lines}
 First, ask me in one short message what changed (for example: I just ran, I'm not hungry, I'm eating out, I have something else). Wait for my answer.
 Then adjust the rest of the day so I still reach my goals (within about 5%), with good run timing. Keep what still works.
+${portionTxt(k)} If there's a lot left to eat, spread it over more small meals and snacks instead of making one big meal.
 Format every reply with a new plan like this:
 1. A short list of the rest of the day by meal, with amounts and rough times.
 2. At the very end, ONE code block with the whole rest of the day, one line per food, in this exact format:
@@ -625,6 +630,7 @@ function planMealsSheet(wk){if(wk)return planWeekSheet();const G=goals(sel),E=ea
 My goals for the day: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre.
 ${L.length?`I already ate: ${L.map(x=>x.n).join(', ')} (${R(kcal(E))} calories). Plan only the rest: about ${l(G.cal-kcal(E))} calories, ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat, ${l(G.fib-E.fib)} g fibre.\n`:''}Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Any cravings? Which meals should I plan (breakfast, lunch, dinner, snacks)? Then wait for my answer.
 After I answer, plan the meals so the day adds up to my goals as closely as possible (within about 5%).
+${portionTxt(sel)}
 Format every reply with a plan like this:
 1. A normal list by meal, with each food's amount (grams and cups) and each meal's calories.
 2. At the very end, ONE code block with every food, one line per food, starting with the meal name, numbers only, in this exact format:
@@ -659,6 +665,7 @@ function planWeekSheet(){const start=sel,days=[...Array(7)].map((_,i)=>addD(star
 ${lines.join('\n')}
 Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry? Anything to use up soon? Foods you don't like? How much cooking do you want to do (batch cooking and leftovers are welcome)? Which meals should I plan? Then wait for my answer.
 After I answer, plan the week so each day adds up to that day's goals as closely as possible (within about 5%). Reuse ingredients and leftovers to keep shopping and cooking simple.
+${portionWeek}
 On run days, time food around the run: a meal with carbs 2–4 hours before (a carb-rich dinner the night before an early run), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". Bigger long-run and hard days need more carbs; easy short runs matter less.
 Format every reply with a plan like this:
 1. A short list by day and meal, with amounts (grams and cups).
