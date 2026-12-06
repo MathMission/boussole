@@ -94,6 +94,9 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .stx{display:block;font-size:12px;color:var(--muted)}
 .rrow{display:flex;align-items:center;gap:8px;padding:0}.rrow .rmain{flex:1;text-align:left;background:none;border:none;color:inherit;padding:10px 14px;cursor:pointer;font:inherit;min-height:48px}.rrow .rmain small{display:block;color:var(--muted);font-size:13px}
 .rx{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-weight:700;font-size:13px;min-height:36px;padding:0 10px;margin-right:10px;cursor:pointer;flex:none;font-family:inherit}
+.gh{position:absolute;top:0;height:100%;background:var(--accent);opacity:.3;border-radius:9px}
+.mg{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.mh{display:flex;align-items:center;gap:8px}.mh .n{flex:1}.mh small{display:block;color:var(--muted);font-size:12px}
+.btn.ate{width:auto;min-height:38px;padding:6px 14px;font-size:14px;background:var(--ok)}.alc.plan{color:var(--ink)}
 .tr{border:none;background:none;font-size:16px;min-width:32px;min-height:36px;cursor:pointer;opacity:.25;filter:grayscale(1)}.tr.on{opacity:1;filter:none}
 .rwarn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
@@ -274,6 +277,10 @@ function goals(k){const c=S.custom[k]||S.custom.all;if(c){const day=!!S.custom[k
  return {cal:c.p*4+cc+fc+b,p:c.p,c:c.c+b*sh/4,f:c.f+b*(1-sh)/9,fib:c.fib,own:day?'day':'all',bonus:b,bc:b*sh/4,bf:b*(1-sh)/9}}return auto(k)}
 const foodOf=k=>(S.food[k]||[]);
 const qty=x=>x.q||1;
+/* planned meals: a day's plan from your AI app; it only counts once you tap "I ate this" */
+const mpOf=k=>(S.mp&&S.mp[k])||[];
+const sumOf=L=>L.reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x),al:a.al+(x.al||0)*qty(x)}),{p:0,c:0,f:0,fib:0,al:0});
+const MEALS=['Breakfast','Lunch','Snack','Dinner','Other'];
 const eatenOf=k=>foodOf(k).reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x),al:a.al+(x.al||0)*qty(x)}),{p:0,c:0,f:0,fib:0,al:0});
 /* treats: marked by the AI with 🍬, or by tapping 🍬 on a food. Their calories are already in the total; this just shows how many came from treats. */
 const isTreat=x=>x.t===true||(x.t!==false&&/🍬|\(treat\)/i.test(x.n));
@@ -302,9 +309,13 @@ function copyText(t,btn,errEl){const ok=()=>{if(btn){btn.textContent='Copied ✓
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,legacy);else legacy()}catch(e){legacy()}}
 const aiBtns=t=>`<div class="two-btn" style="margin-top:8px"><a class="btn" href="https://claude.ai/new?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Ask Claude ↗</a><a class="btn" href="https://chatgpt.com/?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Ask ChatGPT ↗</a></div><p class="note" style="margin:6px 2px 0">Opens with the prompt already typed. Another AI app? Tap the prompt to copy it.</p>`;
 
-function ring(e,g,label,lv){const fr=g>0?Math.min(e/g,1):0,c=COL[lv];
+function ring(e,g,label,lv,pl,lvT){const fr=g>0?Math.min(e/g,1):0,c=COL[lv];pl=pl||0;
+ const ghost=pl>0&&g>0?(()=>{const a1=fr*226.2,a2=Math.max(0,Math.min((e+pl)/g,1)*226.2-a1);return a2>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${COL[lvT]}" stroke-opacity=".35" stroke-width="8" stroke-dasharray="0 ${a1.toFixed(1)} ${a2.toFixed(1)} 400" transform="rotate(-90 44 44)"/>`:''})():'';
+ if(pl>0){const T=e+pl,near=Math.abs(T-g)<=g*0.1;return ringSvg(e,g,label,fr,c,lv,ghost,`with plan ${R(T)}g${lvT==='warn'||lvT==='bad'?' ⚠':near||lvT==='ok'?' ✓':''}`,lvT==='warn'||lvT==='bad'?lvT:near||lvT==='ok'?'ok':'')}
  const left=g-e,sub=lv==='warn'||lv==='bad'?`${R(-left)}g over`:lv==='ok'?(left<0?`${R(-left)}g extra ✓`:'Goal reached ✓'):`${R(Math.max(left,0))}g left`;
- return `<div><svg viewBox="0 0 88 88" role="img" aria-label="${label}: ${R(e)} of ${R(g)} grams"><circle cx="44" cy="44" r="36" fill="none" stroke="var(--track)" stroke-width="8"/>${fr>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(fr*226.2).toFixed(1)} 226.2" transform="rotate(-90 44 44)"/>`:''}<text x="44" y="46" text-anchor="middle" font-size="18" font-weight="600" fill="${lv&&lv!=='ok'?c:'var(--ink)'}">${R(e)}g</text><text x="44" y="62" text-anchor="middle" font-size="11" fill="var(--muted)">/${R(g)}g</text></svg><div class="rl">${label}</div><div class="rs ${lv}">${sub}</div></div>`}
+ return ringSvg(e,g,label,fr,c,lv,'',sub,lv)}
+function ringSvg(e,g,label,fr,c,lv,ghost,sub,slv){
+ return `<div><svg viewBox="0 0 88 88" role="img" aria-label="${label}: ${R(e)} of ${R(g)} grams"><circle cx="44" cy="44" r="36" fill="none" stroke="var(--track)" stroke-width="8"/>${fr>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(fr*226.2).toFixed(1)} 226.2" transform="rotate(-90 44 44)"/>`:''}${ghost}<text x="44" y="46" text-anchor="middle" font-size="18" font-weight="600" fill="${lv&&lv!=='ok'?c:'var(--ink)'}">${R(e)}g</text><text x="44" y="62" text-anchor="middle" font-size="11" fill="var(--muted)">/${R(g)}g</text></svg><div class="rl">${label}</div><div class="rs ${slv}">${sub}</div></div>`}
 
 function dayLabel(k){if(k===TODAY)return 'Today';if(k===addD(TODAY,-1))return 'Yesterday';if(k===addD(TODAY,1))return 'Tomorrow';return parse(k).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}
 
@@ -316,6 +327,7 @@ function render(){
     green up to the goal, yellow between goal and maintenance (still a deficit), red only above maintenance. */
  const M=auto(k).burn,showM=M-G.cal>=20,cl=showM?(inK>M?'bad':inK>G.cal?'warn':'ok'):level(inK,G.cal,false);
  const bmax=showM?Math.max(M,inK)*1.04:G.cal,pc=x=>(bmax?Math.min(100,x/bmax*100):0).toFixed(1);
+ const PL=sumOf(mpOf(k)),plK=kcal(PL);
  const calSub=inK<=G.cal?R(G.cal-inK).toLocaleString()+' left':R(inK-G.cal).toLocaleString()+' over goal'+(showM?' · '+(inK<=M?R(M-inK).toLocaleString()+' under maintenance':R(inK-M).toLocaleString()+' over maintenance'):'');
  const lw=[...S.weights].sort((a,b)=>a.d<b.d?-1:1),last=lw[lw.length-1],ago=last?daysBetween(last.d,TODAY):0,due=!!last&&ago>=7;
  const L=foodOf(k);
@@ -341,14 +353,17 @@ function render(){
  <div class="card" data-sec="food"><h2>Food goals<button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
   <div class="cal"><b style="color:${cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
    <span class="sub ${cl}">calories · ${calSub}</span></div>
-  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i><span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i></div>`}
-  <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true))}</div>
+  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}<span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar" style="position:relative"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}</div>`}
+  <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true),PL.p,level(E.p+PL.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c),PL.c,level(E.c+PL.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f),PL.f,level(E.f+PL.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true),PL.fib,level(E.fib+PL.fib,G.fib,true))}</div>
+  ${plK>0?(()=>{const T=inK+plK,d=T-G.cal;return `<p class="alc plan">📅 With your plan: <b>${R(T).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</b> ${Math.abs(d)<=G.cal*0.05?'✓ right on':d>0?`· ${R(d)} over`:`· ${R(-d)} short`}</p>`})():''}
   ${(()=>{const tc=foodOf(k).filter(isTreat).reduce((a,x)=>a+kcal(x)*qty(x),0);return tc>0?`<p class="alc">🍬 Treats: <b>${R(tc)} cal</b> · ${R(tc/Math.max(1,inK)*100)}% of today's calories, already in your total</p>`:''})()}
   ${E.al>0?`<p class="alc">🍷 Alcohol: <b>${drinks(E.al)}</b> · ${R(E.al*7)} cal, already in your calories</p>`:''}
   <div class="two-btn"><button class="btn" id="add">+ Add food</button><button class="btn ghost" id="idea">What should I eat?</button></div>
+  <button class="btn ghost" id="pmeal" style="margin-top:8px">📅 ${mpOf(k).length?'Change my meal plan':'Plan my meals'}</button>
   ${(S.meals||[]).length?`<div class="meals"><span class="note">My meals:</span>${S.meals.map((m,i)=>`<button class="chip" data-meal="${i}">+ ${esc(m.n)}</button>`).join('')}</div>`:''}
  </div>
 
+ ${mpOf(k).length?mealCard(k):''}
  <div class="card" data-sec="food"><h2>Food${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
   ${L.length?L.map((x,i)=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
   ${L.length?'<button class="btn ghost" id="cday" style="margin-top:12px">📋 Copy my day</button><button class="btn ghost" id="smeal" style="margin-top:8px">⭐ Save foods as a meal</button>':''}
@@ -468,7 +483,12 @@ function bind(){
  $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000)},1);save();render()};if($('sreset'))$('sreset').onclick=()=>{setDay(D=>{D.steps=null},1);save();render()};
  $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000)},1);save();render()};
  if($('dreset'))$('dreset').onclick=()=>{const D=S.days[sel];if(D){delete D.acts;delete D.vid;if(D.steps==null)delete S.days[sel]}save();render();toast('Back to the plan.')};
- $('add').onclick=foodSheet;
+ $('add').onclick=foodSheet;$('pmeal').onclick=planMealsSheet;
+ if($('mpclr'))$('mpclr').onclick=()=>change(()=>{delete S.mp[sel]},'Meal plan cleared.');
+ document.querySelectorAll('[data-ate]').forEach(b=>b.onclick=()=>{const m=b.dataset.ate,L=mpOf(sel),it=L.filter(x=>x.m===m);change(()=>{S.food[sel]=foodOf(sel).concat(it.map(({m,...x})=>x));S.mp[sel]=L.filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Logged ${m.toLowerCase()} 🎉`)});
+ document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{const m=b.dataset.skip;change(()=>{S.mp[sel]=mpOf(sel).filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Skipped ${m.toLowerCase()}.`)});
+ document.querySelectorAll('[data-pqm],[data-pqp]').forEach(b=>b.onclick=()=>{const L=mpOf(sel),i=+(b.dataset.pqm??b.dataset.pqp),x=L[i],q=qty(x),up=b.dataset.pqp!=null;const nq=up?(q<1?q+0.5:q+1):(q>1?q-1:q-0.5);if(nq<=0){L.splice(i,1)}else x.q=nq;if(!L.length)delete S.mp[sel];save();render()});
+ document.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{const L=mpOf(sel),x=L[+b.dataset.px];change(()=>{L.splice(+b.dataset.px,1);if(!L.length)delete S.mp[sel]},`Removed ${x.n} from the plan.`)});
  document.querySelectorAll('[data-meal]').forEach(b=>b.onclick=()=>{const m=S.meals[+b.dataset.meal];change(()=>{S.food[sel]=foodOf(sel).concat(m.items.map(x=>({...x})))},`Added ${m.n} (${m.items.length} item${m.items.length>1?'s':''}).`)});
  if($('smeal'))$('smeal').onclick=saveMealSheet;if($('mmeal'))$('mmeal').onclick=mealsSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;if($('gset'))$('gset').onclick=weightSheet;if($('wtog'))$('wtog').onclick=()=>{S.me.wChart=S.me.wChart===false;save();render()};
  if($('cday'))$('cday').onclick=daySheet;
@@ -545,6 +565,44 @@ function bindAdd(){
  bindPaste(prev);
  $('fa').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No food numbers found. Paste the AI answer with protein, carbs and fat in it.';return}
   closeSheet();change(()=>{S.food[sel]=foodOf(sel).concat(it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{})})))},`Added ${it.length} item${it.length>1?'s':''}.`)}}
+
+/* ---------- plan my meals ---------- */
+function mealCard(k){const L=mpOf(k),groups=MEALS.map(m=>[m,L.map((x,i)=>[x,i]).filter(([x])=>x.m===m)]).filter(([,g])=>g.length);
+ return `<div class="card" data-sec="food"><h2>📅 Planned meals<button class="linkbtn danger" id="mpclr">Clear</button></h2>
+ <p class="note" style="margin:-4px 0 6px">Not counted until you tap <b>I ate this</b>. Change amounts first if you need to.</p>
+ ${groups.map(([m,g])=>{const t=g.reduce((a,[x])=>a+kcal(x)*qty(x),0);return `<div class="mg"><div class="mh"><span class="n"><b>${m}</b><small>${R(t)} cal</small></span><button class="linkbtn" data-skip="${m}">Skip</button><button class="btn ate" data-ate="${m}">✓ I ate this</button></div>
+  ${g.map(([x,i])=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-pqm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-pqp="${i}" aria-label="More">+</button><button class="x" data-px="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`}).join('')}</div>`}
+function parsePlan(t){const out=[];let cur='Other';const RX=/^\s*(?:[#*\-•]+\s*)?\**\s*(breakfast|lunch|dinner|supper|snacks?|dessert)\s*\**\s*[:\-–]?\s*(.*)$/i;
+ String(t).replace(/```[a-z]*/gi,'').split(/\r?\n/).forEach(line=>{const m=RX.exec(line);let rest=line;
+  if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')||w==='dessert'?'Snack':'Dinner';rest=m[2];if(!rest.trim())return}
+  parseAI(rest).forEach(x=>out.push({...x,m:cur}))});return out}
+function planMealsSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),L=foodOf(sel);
+ const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
+ const day=sel===TODAY?'today':sel===addD(TODAY,1)?'tomorrow':parse(sel).toLocaleDateString(undefined,{weekday:'long'});
+ const t=`I'm a runner planning my meals for ${day}. ${acts.length?'Exercise: '+acts.join(' and ')+'.':'It is a rest day.'}
+My goals for the day: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre.
+${L.length?`I already ate: ${L.map(x=>x.n).join(', ')} (${R(kcal(E))} calories). Plan only the rest: about ${l(G.cal-kcal(E))} calories, ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat, ${l(G.fib-E.fib)} g fibre.\n`:''}Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Any cravings? Which meals should I plan (breakfast, lunch, dinner, snacks)? Then wait for my answer.
+After I answer, plan the meals so the day adds up to my goals as closely as possible (within about 5%).
+Format every reply with a plan like this:
+1. A normal list by meal, with each food's amount (grams and cups) and each meal's calories.
+2. At the very end, ONE code block with every food, one line per food, starting with the meal name, numbers only, in this exact format:
+Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
+Example:
+Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
+Use these meal names: Breakfast, Lunch, Snack, Dinner. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+3. After the code block, write: "Copy and paste this into your app."
+If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+ openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
+ <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI asks what you have, then plans meals that add up to your goals. Chat until it's right.</p>
+ <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
+ <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the last code block, come back and tap <b>Paste</b>. Your plan shows as light rings until you eat each meal.</p>
+ ${pasteBox('Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0')}<button class="btn" id="mpgo" style="margin-top:8px">Use this plan</button>`);
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));
+ const prev=()=>{const it=parsePlan($('pa').value);$('fe').textContent='';const by=MEALS.map(m=>[m,it.filter(x=>x.m===m)]).filter(([,g])=>g.length);
+  $('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${by.map(([m,g])=>`<b>${m}</b> (${g.length} food${g.length>1?'s':''}, ${R(g.reduce((a,x)=>a+kcal(x),0))} cal)`).join(', ')}.</p>`:'';return it};
+ bindPaste(prev);
+ $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No meals found. Paste the code block from your AI app.';return}
+  closeSheet();change(()=>{S.mp=S.mp||{};S.mp[sel]=it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m}))},'Meal plan ready. Tap ✓ I ate this after each meal.')}}
 
 /* ---------- what should I eat ---------- */
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
