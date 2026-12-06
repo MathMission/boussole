@@ -550,8 +550,9 @@ function bindAdd(){
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
  const t=`I'm a runner tracking my food. ${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}. ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
-${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Suggest 3 simple meal or snack ideas with common foods to fill what's left. If I tell you what's in my fridge, use that.
-Format every reply like this:
+${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Before you suggest anything, ask me in one short message: What do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Are you craving anything? Then wait for my answer.
+After I answer, suggest 3 simple meal or snack ideas to fill what's left, using what I have (food that needs to be used up first, plus my staples).
+Format every reply with ideas like this:
 1. First, a normal list: each meal with its foods and amounts (grams and cups). Keep it short.
 2. Then, at the very end, ONE code block with every food of the meal I'm most likely to eat (or the one I pick), one line per food, numbers only, in this exact format:
 Food | protein g | carbs g | fat g | fibre g | alcohol g
@@ -559,7 +560,7 @@ Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat (swe
 3. After the code block, write: "Copy and paste this into your app."
 If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>What should I eat?<button class="x" data-close aria-label="Close">✕</button></h3>
- <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The prompt has what you have left. Add what's in your fridge if you like, and chat until the meal is right.</p>
+ <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI first asks what's in your fridge and what needs to be used up, then suggests meals that fit what you have left. Chat until the meal is right.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
  <p class="note" style="margin-top:14px"><b>2.</b> When you've eaten it, tap <b>Copy</b> on the last code block, come back here and tap <b>Paste</b>.</p>
  ${pasteBox('Oats | 10 | 50 | 5 | 6 | 0')}<button class="btn" id="fa" style="margin-top:8px">Add</button>`);
