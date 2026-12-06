@@ -90,6 +90,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .meals{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.meals .chip{min-height:38px;padding:6px 12px;font-size:14px}
 .mrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);margin:0;color:var(--ink);font-size:15px}.mrow input{width:22px;min-height:22px;height:22px}.mrow small{display:block;color:var(--muted);font-size:12px}
 [data-hide~="progress"] [data-sec="progress"],[data-hide~="plan"] [data-sec="plan"],[data-hide~="exercise"] [data-sec="exercise"],[data-hide~="food"] [data-sec="food"],[data-hide~="weight"] [data-sec="weight"]{display:none}
+.how{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.45}.how summary{cursor:pointer;font-weight:700;min-height:28px;display:flex;align-items:center}.how p{margin:6px 0 2px}
 .stx{display:block;font-size:12px;color:var(--muted)}
 .sess{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}.sess i{color:var(--muted)}
 .wday{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;border-top:1px solid var(--line);background:none;color:var(--ink);padding:12px 2px;min-height:52px;cursor:pointer;font-size:15px;font-family:inherit}
@@ -134,6 +135,17 @@ const ACTS={
  hiit:{n:'Cardio or HIIT',min:30,met:8,cpk:3},
  walk:{n:'Long walk',min:60,met:3.5,cpk:2.5},
  mob:{n:'Yoga or stretching',min:30,met:2.5,cpk:2.5}
+};
+/* what each session means, shown under the buttons when it's picked (race-plan days show the plan's own workout instead) */
+const HOW={
+ easy:['Easy run','Comfortable pace: you can talk in full sentences (effort about 3–4 out of 10). Slow down on hills, and walk breaks are fine. Most of your running should feel like this.'],
+ long:['Long run','Your longest run of the week, at the same easy, chatty pace. Start slower than you think and finish at the same pace you started. Over 60 minutes, bring water. Eat a good meal with carbs and protein after.'],
+ hard:['Intervals or tempo','Warm up 10–15 min easy. Then pick one:<br>• <b>Intervals:</b> 6–8 × 1 min fast (hard but controlled, 8/10), with 2 min easy jogging between.<br>• <b>Tempo:</b> 15–20 min "comfortably hard": you can say a few words, not sentences (7/10).<br>Cool down 10 min easy. Keep it to one of these a week.'],
+ race:['Race','Warm up 10 min easy with a few short pick-ups. Start a little slower than goal pace and speed up only in the second half. Eat a familiar breakfast 2–3 hours before.'],
+ str:['Strength','Follow the video, or do your own: squats, lunges, deadlifts, push-ups, rows and core, 2–3 sets of 8–12. Pick a weight where the last 2 reps are hard but your form stays good.'],
+ hiit:['Cardio or HIIT','Short hard bursts (20–40 s) with easy recovery between, 20–30 min total. With a sore foot, pick low-impact moves: bike, rower, step-ups, kettlebell swings, no jumping.'],
+ walk:['Long walk','A brisk walk where you breathe a little harder but can still talk. Great for recovery and extra easy minutes.'],
+ mob:['Yoga or stretching','Gentle and slow: calves, hamstrings, hips and back. Hold each stretch 30–60 s and breathe. It should never hurt.']
 };
 const KINDS={
  base:{n:'Runner, base training',s:'Building mileage, no race soon',acts:['easy','long','hard','str','hiit'],def:0.15},
@@ -299,6 +311,7 @@ function render(){
   <div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>
   ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'From your race plan. Tap to change just this day.':'Changed for this day.'}</p>`}return ''})()}
   ${raceDay(k)?'':(()=>{const p=planDay(k);return p?`<p class="note" style="margin:8px 0 0">${p.note?'<b>'+esc(p.note)+'</b><br>':''}${D.guess?'From your plan. Tap to change just this day.':'Changed for this day.'}</p>`:`<p class="note" style="margin:8px 0 0">${D.guess?'From your week. Tap to change just this day. ':''}<button class="linkbtn" id="wk" style="min-height:0;padding:0">My week ✎</button></p>`})()}
+  ${raceDay(k)?'':Object.keys(D.acts).filter(id=>HOW[id]).map(id=>`<details class="how"${Object.keys(D.acts).length===1?' open':''}><summary>${HOW[id][0]}: how to do it</summary><p>${HOW[id][1]}</p></details>`).join('')}
   ${D.acts.str?vidCard(k,D):''}
   ${Object.entries(D.acts).map(([id,min])=>`<div class="mins"><span class="n">${ACTS[id].n}</span><button class="step" data-mm="${id}" aria-label="Less time">−</button><label class="mn"><input type="number" inputmode="numeric" min="5" max="300" data-mi="${id}" value="${min}" aria-label="${ACTS[id].n} minutes"> min</label><button class="step" data-mp="${id}" aria-label="More time">+</button></div>`).join('')}
   <div class="mins"><span class="n">Steps<small class="stx">not counting your run${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><b>${(stepsOf(k)/1000).toFixed(stepsOf(k)%1000?1:0)}k</b><button class="step" id="sp" aria-label="More steps">+</button></div>
