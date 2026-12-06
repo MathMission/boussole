@@ -218,8 +218,10 @@ function render(){
  bind()}
 
 const wv=kg=>imp()?kg*LB:kg,u=()=>imp()?'lb':'kg',r1=x=>R(x*10)/10,short=k=>parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-/* last 7 days: green = within 10% of the calorie goal, yellow = a bit over, red = well over, blue outline = under by more than 10%, grey = nothing logged */
-function dayStatus(k){const L=foodOf(k);if(!L.length)return 'none';const r=kcal(eatenOf(k))/goals(k).cal;return r>1.1?'bad':r>1?'warn':r>=0.9?'ok':'under'}
+/* last 7 days: green = on goal, yellow = over goal but under maintenance, red = over maintenance, blue outline = under by more than 10%, grey = nothing logged */
+function dayStatus(k){const L=foodOf(k);if(!L.length)return 'none';const G=goals(k).cal,M=auto(k).burn,e=kcal(eatenOf(k));
+ if(M-G>=20)return e>M?'bad':e>G?'warn':e>=G*0.9?'ok':'under'; /* same rule as the calorie number: red only above maintenance */
+ const r=e/G;return r>1.1?'bad':r>1?'warn':r>=0.9?'ok':'under'}
 /* a kind word for the day, good or bad. Picks one line per day so it doesn't flicker. */
 const CHEER={
  start:["New day, fresh start. You've got this.","Fuel the runner you're becoming.","Every meal is a vote for the athlete you are.","Small choices, done daily, add up to big change."],
