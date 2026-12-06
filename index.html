@@ -574,11 +574,10 @@ function staplesSheet(back){
  <div class="prompt" id="spb"><button class="qc" id="scp">Copy</button>${esc(SP)}</div>${aiBtns(SP)}</details>
  <div style="display:flex;align-items:end;justify-content:space-between;gap:8px;margin-top:12px"><label for="stx" class="lab" style="margin:0">One per line</label><button class="linkbtn" id="spst">Paste</button></div>
  <textarea id="stx" style="min-height:180px" placeholder="Greek yogurt 2%, Oikos&#10;Salted mixed nuts&#10;Chia seeds&#10;Hemp hearts&#10;Large oat flakes, Quaker">${esc(S.staples||'')}</textarea><div class="err" id="se"></div>
- <label for="dtx" style="margin-top:16px">Foods I don't eat (the AI never suggests these)</label><textarea id="dtx" style="min-height:70px" placeholder="Kiwi, mushrooms">${esc(S.dislikes||'')}</textarea>
- <button class="btn" id="ssv" style="margin-top:10px">Save</button>`);
+ <button class="btn" id="ssv" style="margin-top:10px">Save staples</button>`);
  $('spb').onclick=()=>copyText(SP,$('scp'),$('se'));
  $('spst').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)throw 0;const L=t.replace(/```[a-z]*/gi,'').split(/\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').trim()).filter(Boolean);const cur=$('stx').value.trim();$('stx').value=(cur?cur+'\n':'')+L.join('\n')}catch(e){$('se').textContent='Press and hold in the box, then choose Paste.';$('stx').focus()}};
- const go=()=>{S.staples=$('stx').value.trim();S.dislikes=$('dtx').value.trim();save();(back||closeSheet)()};$('ssv').onclick=()=>{go();toast('Staples saved.')};$('sback').onclick=go}
+ const go=()=>{S.staples=$('stx').value.trim();save();(back||closeSheet)()};$('ssv').onclick=()=>{go();toast('Staples saved.')};$('sback').onclick=go}
 function saveMealSheet(meal){const L=foodOf(sel).filter(x=>!meal||(x.m||'Other')===meal);
  openSheet(`<h3>Save as a meal<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note">Pick the foods that make up this meal, then give it a name. Next time, one tap adds them all.</p>
@@ -609,8 +608,6 @@ Red wine (5 oz glass) | 0 | 4 | 0 | 0 | 14
 If my food isn't in this message yet, reply only: "Ready! Send me a photo or a quick description of what you ate." Then wait for it.
 Here's what I ate (photo attached, or described here): `;
 /* staples: foods you always have, with the exact products, added to every AI prompt */
-/* foods you don't eat: never suggested by the AI */
-const avoidTxt=()=>{const L=(S.dislikes||'').split(/[\n,]/).map(x=>x.trim()).filter(Boolean);return L.length?`\nNever suggest these, I don't eat them: ${L.join(', ')}.`:''};
 const staplesTxt=()=>(S.staples||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
 const withStaples=(t,lead)=>{const L=staplesTxt();if(!L.length)return t;const i=t.lastIndexOf("Here's what I ate");const add=`${lead}\n${L.map(x=>'- '+x).join('\n')}\n`;return i>=0?t.slice(0,i)+add+t.slice(i):t+'\n'+add};
 const aiPrompt=()=>withStaples(AIP,'These are the staples I usually have. When I mention one, use this exact product for the numbers:');
@@ -676,7 +673,7 @@ Format every reply with a new plan like this:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
-If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
+If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Ask AI about my plan<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Just ran? Not hungry? Eating out? Tell your AI app. It has your plan, what you ate and the time, and adjusts the rest of your day.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
@@ -697,7 +694,7 @@ My goals: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)
 First, briefly tell me where I'm over or under and which foods cause it. Then ask me what I'd like to change, and wait for my answer.
 When we change things, keep realistic portions, and end EVERY reply with ONE code block with the whole day, one line per food, in this exact format:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
-Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬. After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
+Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬. After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Ask AI about this day<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Your AI app sees everything logged and your goals. It explains where you're over or under, then helps you change things.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
@@ -728,7 +725,7 @@ Example:
 Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
 Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(sel)?', Before run, After run':''}. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
-If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
+If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
  <div class="seg" style="margin-bottom:10px"><button class="on">One day</button><button id="pmw">7 days</button></div>
  <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI asks what you have, then plans meals that add up to your goals. Chat until it's right.</p>
@@ -765,7 +762,7 @@ Example:
 Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
 Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner, Before run, After run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 4. After the code block, write: "Copy and paste this into your app."
-If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
+If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
  <div class="seg" style="margin-bottom:10px"><button id="pmd">One day</button><button class="on">7 days</button></div>
  <p class="note"><b>${short(days[0])} – ${short(days[6])}.</b> Each day's goals follow its training. You also get a grocery list.</p>
@@ -792,7 +789,7 @@ Format every reply with ideas like this:
 Food | protein g | carbs g | fat g | fibre g | alcohol g
 Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat (sweets, dessert, chips) with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
-If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
+If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>What should I eat?<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI first asks what's in your fridge and what needs to be used up, then suggests meals that fit what you have left. Chat until the meal is right.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
