@@ -71,7 +71,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .wstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .wstats div{background:var(--chip);border-radius:14px;padding:10px 4px}.wstats .cur{background:light-dark(#EAF1FD,#1f2b42);outline:2px solid var(--accent)}
 .wstats small{display:block;color:var(--muted);font-size:12px}.wstats b{font-size:22px;line-height:1.2}
-.strip{padding:12px}.cheer{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:light-dark(#EAF1FD,#1f2b42);font-size:15px;font-weight:600;text-align:center}.sd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.strip{padding:12px}.alc{margin:12px 0 0;text-align:center;font-size:14px;color:var(--muted)}.cheer{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:light-dark(#EAF1FD,#1f2b42);font-size:15px;font-weight:600;text-align:center}.sd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .sd button{border:none;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border-radius:12px;cursor:pointer;min-height:52px;font-family:inherit}
 .sd button.sel{background:var(--chip)}.sd small{font-size:12px;color:var(--muted);font-weight:600}
 .sd i{width:22px;height:22px;border-radius:50%;background:var(--track)}.sd i.ok{background:var(--ok)}.sd i.under{background:var(--card);border:3px solid var(--ok)}.sd i.warn{background:var(--warn)}.sd i.bad{background:var(--bad)}
@@ -145,8 +145,10 @@ function goals(k){const c=S.custom[k]||S.custom.all;if(c){const day=!!S.custom[k
  return {cal:c.p*4+cc+fc+b,p:c.p,c:c.c+b*sh/4,f:c.f+b*(1-sh)/9,fib:c.fib,own:day?'day':'all',bonus:b,bc:b*sh/4,bf:b*(1-sh)/9}}return auto(k)}
 const foodOf=k=>(S.food[k]||[]);
 const qty=x=>x.q||1;
-const eatenOf=k=>foodOf(k).reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x)}),{p:0,c:0,f:0,fib:0});
-const kcal=e=>e.p*4+e.c*4+e.f*9;
+const eatenOf=k=>foodOf(k).reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x),al:a.al+(x.al||0)*qty(x)}),{p:0,c:0,f:0,fib:0,al:0});
+const kcal=e=>e.p*4+e.c*4+e.f*9+(e.al||0)*7; /* alcohol: 7 cal per gram, its own category */
+const DRINK=13.6; /* grams of alcohol in one standard drink (Canada) */
+const drinks=g=>{const d=R(g/DRINK*2)/2;return d+' drink'+(d===1?'':'s')};
 /* over-colour rule: up to 10% over = yellow, more = red. Protein and fibre are "reach at least" goals: green when reached. */
 const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return r>=1?'ok':'';return r>1.1?'bad':r>1?'warn':''};
 const COL={'':'var(--accent)',ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
@@ -203,11 +205,12 @@ function render(){
    <span class="sub ${cl}">calories · ${calSub}</span></div>
   ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i><span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i></div>`}
   <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true))}</div>
+  ${E.al>0?`<p class="alc">🍷 Alcohol: <b>${drinks(E.al)}</b> · ${R(E.al*7)} cal, already in your calories</p>`:''}
   <div class="two-btn"><button class="btn" id="add">+ Add food</button><button class="btn ghost" id="idea">What should I eat?</button></div>
  </div>
 
  <div class="card"><h2>Food${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
-  ${L.length?L.map((x,i)=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
+  ${L.length?L.map((x,i)=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
   ${L.length?'<button class="btn ghost" id="cday" style="margin-top:12px">📋 Copy my day</button>':''}
  </div>
 
@@ -289,7 +292,7 @@ function dayText(k){const D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(
   row('Protein',E.p,G.p,level(E.p,G.p,true),' g',sc.sy.p),
   row('Carbs',E.c,G.c,level(E.c,G.c),' g',sc.sy.c),
   row('Fat',E.f,G.f,level(E.f,G.f),' g',sc.sy.f),
-  row('Fibre',E.fib,G.fib,level(E.fib,G.fib,true),' g',sc.sy.fib)].join('\n')}
+  row('Fibre',E.fib,G.fib,level(E.fib,G.fib,true),' g',sc.sy.fib)].concat(E.al>0?[`🍷 Alcohol ${drinks(E.al)} · ${R(E.al*7)} cal`]:[]).join('\n')}
 function daySheet(){const t=dayText(sel);
  openSheet(`<h3>Copy my day<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note">Paste it in your calendar or notes.<br>✅ met · ☑️ over goal, under maintenance · ❌ missed<br>⭐ Great: 5/5 · ✅ Success: 4/5 and calories under maintenance</p>
@@ -318,15 +321,17 @@ function bind(){
 
 /* ---------- add food ---------- */
 const AIP=`I'm logging food in my runner app. Estimate what I ate from the photo and/or my description. If portions are unclear, assume typical portions. Reply with ONLY one code block (so I can tap Copy) and no other text. Inside it, one line per food, numbers only, in this exact format:
-Food | protein g | carbs g | fat g | fibre g
+Food | protein g | carbs g | fat g | fibre g | alcohol g
+Use 0 for alcohol unless it's an alcoholic drink. For drinks, put the grams of pure alcohol in the last column (not in carbs).
 Example:
-Overnight oats | 37 | 77 | 17 | 13
+Overnight oats | 37 | 77 | 17 | 13 | 0
+Red wine (5 oz glass) | 0 | 4 | 0 | 0 | 14
 If my food isn't in this message yet, reply only: "Ready! Send me a photo or a quick description of what you ate." Then wait for it.
 Here's what I ate (photo attached, or described here): `;
 function parseAI(t){const out=[];String(t).split(/\r?\n/).forEach(line=>{const L=line.replace(/\*\*/g,'').replace(/`/g,'').trim();if(!L||/^(food|item)\s*\|/i.test(L)||/^[-|:\s]+$/.test(L))return;
- if(L.includes('|')){const parts=L.split('|').map(x=>x.trim()).filter(Boolean),nums=parts.slice(1).map(x=>parseFloat(String(x).replace(/[^\d.]/g,''))).filter(x=>!isNaN(x));if(parts.length>=5&&nums.length>=4){out.push({n:parts[0].replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').slice(0,60)||'Food',p:nums[0],c:nums[1],f:nums[2],fib:nums[3]});return}}
+ if(L.includes('|')){const parts=L.split('|').map(x=>x.trim()).filter(Boolean),nums=parts.slice(1).map(x=>parseFloat(String(x).replace(/[^\d.]/g,''))).filter(x=>!isNaN(x));if(parts.length>=5&&nums.length>=4){out.push({n:parts[0].replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').slice(0,60)||'Food',p:nums[0],c:nums[1],f:nums[2],fib:nums[3],al:nums[4]||0});return}}
  const g=re=>{const m=L.match(re);return m?parseFloat(m[1]):null};const p=g(/protein[^\d]{0,12}(\d+(?:\.\d+)?)/i),c=g(/carb(?:s|ohydrates?)?[^\d]{0,12}(\d+(?:\.\d+)?)/i),f=g(/fat[^\d]{0,12}(\d+(?:\.\d+)?)/i),fb=g(/fib(?:re|er)[^\d]{0,12}(\d+(?:\.\d+)?)/i);
- if(p!=null||c!=null||f!=null){out.push({n:(L.split(/[:\-–(]/)[0]||'Food').replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').trim().slice(0,60)||'Food',p:p||0,c:c||0,f:f||0,fib:fb||0})}});
+ if(p!=null||c!=null||f!=null){out.push({n:(L.split(/[:\-–(]/)[0]||'Food').replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').trim().slice(0,60)||'Food',p:p||0,c:c||0,f:f||0,fib:fb||0,al:g(/alcohol[^\d]{0,12}(\d+(?:\.\d+)?)/i)||0})}});
  return out.filter(x=>!/^total/i.test(x.n))}
 function pasteBox(ph){return `<div style="display:flex;align-items:end;justify-content:space-between;gap:8px"><label for="pa" class="lab" style="margin-top:4px">AI answer</label><button class="linkbtn" id="pst">Paste</button></div><textarea id="pa" placeholder="${ph}"></textarea><div id="pv"></div><div class="err" id="fe"></div>`}
 function bindPaste(prev){$('pa').oninput=prev;$('pst').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)throw 0;$('pa').value=t;prev()}catch(e){$('fe').textContent='Press and hold in the box, then choose Paste.';$('pa').focus()}}}
@@ -337,10 +342,10 @@ function foodSheet(){
  <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the AI's answer, come back here and tap <b>Paste</b>.</p>
  ${pasteBox('Overnight oats | 37 | 77 | 17 | 13')}<button class="btn" id="fa" style="margin-top:8px">Add</button>`);
  $('pb').onclick=()=>copyText(AIP,$('cp'),$('fe'));
- const prev=()=>{const it=parseAI($('pa').value);$('fe').textContent='';$('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${it.length} item${it.length>1?'s':''}: ${it.map(x=>`${esc(x.n)} (${R(x.p)}P ${R(x.c)}C ${R(x.f)}F)`).join(', ')}</p>`:'';return it};
+ const prev=()=>{const it=parseAI($('pa').value);$('fe').textContent='';$('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${it.length} item${it.length>1?'s':''}: ${it.map(x=>`${esc(x.n)} (${R(x.p)}P ${R(x.c)}C ${R(x.f)}F${x.al?' '+R(x.al)+'g alcohol':''})`).join(', ')}</p>`:'';return it};
  bindPaste(prev);
  $('fa').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No food numbers found. Paste the AI answer with protein, carbs and fat in it.';return}
-  closeSheet();change(()=>{S.food[sel]=foodOf(sel).concat(it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150)})))},`Added ${it.length} item${it.length>1?'s':''}.`)}}
+  closeSheet();change(()=>{S.food[sel]=foodOf(sel).concat(it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{})})))},`Added ${it.length} item${it.length>1?'s':''}.`)}}
 
 /* ---------- what should I eat ---------- */
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
@@ -451,19 +456,19 @@ const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m
 function sheetXml(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':'';if(v===''||v==null)return '';return typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData></worksheet>`}
 function exportXlsx(){const u=imp()?'lb':'kg',W=kg=>R((imp()?kg*LB:kg)*10)/10,r1=x=>R(x*10)/10;
  const days=[...new Set(Object.keys(S.food).filter(k=>foodOf(k).length).concat(S.weights.map(w=>w.d)))].sort();
- const food=[['Date','Food','Amount (×)','Protein (g)','Carbs (g)','Fat (g)','Fibre (g)','Calories']];
- const sum=[['Date','Exercise','Steps',`Weight (${u})`,'Calorie goal','Calories eaten','Protein goal (g)','Protein (g)','Carbs goal (g)','Carbs (g)','Fat goal (g)','Fat (g)','Fibre goal (g)','Fibre (g)','How it went']];
+ const food=[['Date','Food','Amount (×)','Protein (g)','Carbs (g)','Fat (g)','Fibre (g)','Alcohol (g)','Calories']];
+ const sum=[['Date','Exercise','Steps',`Weight (${u})`,'Calorie goal','Calories eaten','Protein goal (g)','Protein (g)','Carbs goal (g)','Carbs (g)','Fat goal (g)','Fat (g)','Fibre goal (g)','Fibre (g)','Alcohol (drinks)','How it went']];
  const how={none:'Nothing logged',ok:'On track',under:'Under goal',warn:'A little over',bad:'Over'};
- for(const k of days){const L=foodOf(k);L.forEach(x=>food.push([k,x.n,qty(x),r1(x.p*qty(x)),r1(x.c*qty(x)),r1(x.f*qty(x)),r1(x.fib*qty(x)),R(kcal(x)*qty(x))]));
+ for(const k of days){const L=foodOf(k);L.forEach(x=>food.push([k,x.n,qty(x),r1(x.p*qty(x)),r1(x.c*qty(x)),r1(x.f*qty(x)),r1(x.fib*qty(x)),r1((x.al||0)*qty(x)),R(kcal(x)*qty(x))]));
   const G=goals(k),E=eatenOf(k),A=dayOf(k).acts,ex=Object.entries(A).map(([id,m])=>`${(ACTS[id]||{n:id}).n} ${m} min`).join(', ')||'Rest',w=S.weights.find(x=>x.d===k);
-  sum.push([k,ex,stepsOf(k),w?W(w.kg):'',R(G.cal),L.length?R(kcal(E)):'',R(G.p),L.length?R(E.p):'',R(G.c),L.length?R(E.c):'',R(G.f),L.length?R(E.f):'',R(G.fib),L.length?R(E.fib):'',how[dayStatus(k)]])}
+  sum.push([k,ex,stepsOf(k),w?W(w.kg):'',R(G.cal),L.length?R(kcal(E)):'',R(G.p),L.length?R(E.p):'',R(G.c),L.length?R(E.c):'',R(G.f),L.length?R(E.f):'',R(G.fib),L.length?R(E.fib):'',E.al>0?R(E.al/DRINK*10)/10:'',how[dayStatus(k)]])}
  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Days" sheetId="1" r:id="rId1"/><sheet name="Food" sheetId="2" r:id="rId2"/></sheets></workbook>`;
  const wbr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
  const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F5FD1"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0" fillId="0"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;
  const blob=zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',wbr],['xl/styles.xml',sty],
-  ['xl/worksheets/sheet1.xml',sheetXml(sum,[12,26,9,11,12,13,14,11,13,10,11,9,12,10,15])],['xl/worksheets/sheet2.xml',sheetXml(food,[12,34,11,11,10,9,10,10])]]);
+  ['xl/worksheets/sheet1.xml',sheetXml(sum,[12,26,9,11,12,13,14,11,13,10,11,9,12,10,14,15])],['xl/worksheets/sheet2.xml',sheetXml(food,[12,34,11,11,10,9,10,11,10])]]);
  const name='boussole-'+TODAY+'.xlsx',file=new File([blob],name,{type:blob.type});
  (async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Boussole spreadsheet'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved '+name)})()}
