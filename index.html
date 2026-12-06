@@ -539,6 +539,8 @@ function foodSheet(){
  <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the AI's answer, come back here and tap <b>Paste</b>.</p>
  ${pasteBox('Overnight oats | 37 | 77 | 17 | 13')}<button class="btn" id="fa" style="margin-top:8px">Add</button>`);
  $('pb').onclick=()=>copyText(aiPrompt(),$('cp'),$('fe'));$('stp').onclick=()=>staplesSheet(foodSheet);
+ bindAdd()}
+function bindAdd(){
  const prev=()=>{const it=parseAI($('pa').value);$('fe').textContent='';$('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${it.length} item${it.length>1?'s':''}: ${it.map(x=>`${esc(x.n)} (${R(x.p)}P ${R(x.c)}C ${R(x.f)}F${x.al?' '+R(x.al)+'g alcohol':''})`).join(', ')}</p>`:'';return it};
  bindPaste(prev);
  $('fa').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No food numbers found. Paste the AI answer with protein, carbs and fat in it.';return}
@@ -548,12 +550,20 @@ function foodSheet(){
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
  const t=`I'm a runner tracking my food. ${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}. ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
-${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Suggest 3 simple meal or snack ideas with common foods to fill what's left. Give rough amounts in grams and cups. Keep it short. If I tell you what's in my fridge, use that.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Suggest 3 simple meal or snack ideas with common foods to fill what's left. If I tell you what's in my fridge, use that.
+Format every reply like this:
+1. First, a normal list: each meal with its foods and amounts (grams and cups). Keep it short.
+2. Then, at the very end, ONE code block with every food of the meal I'm most likely to eat (or the one I pick), one line per food, numbers only, in this exact format:
+Food | protein g | carbs g | fat g | fibre g | alcohol g
+Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat (sweets, dessert, chips) with 🍬.
+3. After the code block, write: "Copy and paste this into your app."
+If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>What should I eat?<button class="x" data-close aria-label="Close">✕</button></h3>
- <p class="note">This prompt has what you have left. Open your AI app, add what's in your fridge if you like, and send.</p>
+ <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The prompt has what you have left. Add what's in your fridge if you like, and chat until the meal is right.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
- <p class="note" style="margin-top:12px">When you've eaten, log it with <b>+ Add food</b>.</p><div class="err" id="fe"></div>`);
- $('pb').onclick=()=>copyText(t,$('cp'),$('fe'))}
+ <p class="note" style="margin-top:14px"><b>2.</b> When you've eaten it, tap <b>Copy</b> on the last code block, come back here and tap <b>Paste</b>.</p>
+ ${pasteBox('Oats | 10 | 50 | 5 | 6 | 0')}<button class="btn" id="fa" style="margin-top:8px">Add</button>`);
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));bindAdd()}
 
 /* ---------- goals ---------- */
 function goalSheet(){const A=auto(sel),G0=goals(sel),G=G0.bonus?{...G0,c:G0.c-G0.bc,f:G0.f-G0.bf}:G0,src=S.custom[sel]?'day':S.custom.all?'all':'auto';
