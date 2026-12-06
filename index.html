@@ -364,7 +364,7 @@ function render(){
 
  ${strip(k)}
  ${planCard(k)}
- <div class="card" data-sec="exercise"><h2>${k===TODAY?"Today's plan":esc(dayLabel(k))+"'s plan"}<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
+ <div class="card" data-sec="exercise"><h2>Exercise goals<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
   ${editAct?`<div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>`:''}
   ${!Object.keys(D.acts).length&&!raceDay(k)?'<div class="sess"><b>😴 Rest day</b><br>Rest, stretch or go for a walk. Recovery is part of training.</div>':''}
   ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`}return ''})()}
