@@ -418,11 +418,12 @@ function settings(){const p={...S.me,noWt:true};
  openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>${kindForm(p)}${profileForm(p)}<p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
  <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere. Save a backup now and then, and before you clear Safari's history or change phones.</p>
  <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
- <button class="btn ghost" id="rs" style="margin-top:10px">Restore from a backup</button><input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none"><div class="err" id="be"></div>
+ <button class="btn ghost" id="rs" style="margin-top:10px">Restore from a backup</button>
+ <button class="btn ghost" id="xl" style="margin-top:10px">📊 Export to a spreadsheet</button><p class="note" style="margin:6px 2px 0">An Excel file with two tabs: <b>Days</b> (each day's totals and goals) and <b>Food</b> (every food you logged). Opens in Google Sheets, Excel and Numbers.</p><input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none"><div class="err" id="be"></div>
  <div style="height:10px"></div><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
  bindProfile(p);
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me={...S.me,...r};save();closeSheet();render();toast('Saved.')};
- $('bk').onclick=backup;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
+ $('bk').onclick=backup;$('xl').onclick=exportXlsx;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
  let armed=false;$('er').onclick=()=>{if(!armed){armed=true;$('er').textContent='Tap again to erase everything';return}try{localStorage.removeItem(K)}catch(e){}S=null;closeSheet();render()}}
 
 /* ---------- backup & restore: a small file you keep; nothing is uploaded ---------- */
@@ -432,6 +433,38 @@ async function backup(){S.lastBackup=TODAY;save();const data=JSON.stringify({app
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup saved: '+name);settings()}
 function restore(f){const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result),d=o&&o.data?o.data:o;if(!d||!d.me||!Array.isArray(d.weights))throw 0;
   undoSnap=JSON.stringify(S);S=d;S.food=S.food||{};S.days=S.days||{};S.custom=S.custom||{};save();closeSheet();sel=TODAY;render();toast('Backup restored.',true)}catch(e){$('be').textContent="That file isn't a Boussole backup."}};rd.readAsText(f)}
+/* ---------- spreadsheet export: a real .xlsx built right here (no library, nothing uploaded) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+ for(const [name,txt] of files){const nm=enc.encode(name),data=enc.encode(txt),crc=CRC(data);
+  const h=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0)];
+  parts.push(new Uint8Array(h),nm,data);
+  cd.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+  off+=h.length+nm.length+data.length}
+ const cdLen=cd.reduce((a,b)=>a+b.length,0);
+ return new Blob([...parts,...cd,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdLen),...u32(off),...u16(0)])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function sheetXml(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':'';if(v===''||v==null)return '';return typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData></worksheet>`}
+function exportXlsx(){const u=imp()?'lb':'kg',W=kg=>R((imp()?kg*LB:kg)*10)/10,r1=x=>R(x*10)/10;
+ const days=[...new Set(Object.keys(S.food).filter(k=>foodOf(k).length).concat(S.weights.map(w=>w.d)))].sort();
+ const food=[['Date','Food','Amount (×)','Protein (g)','Carbs (g)','Fat (g)','Fibre (g)','Calories']];
+ const sum=[['Date','Exercise','Steps',`Weight (${u})`,'Calorie goal','Calories eaten','Protein goal (g)','Protein (g)','Carbs goal (g)','Carbs (g)','Fat goal (g)','Fat (g)','Fibre goal (g)','Fibre (g)','How it went']];
+ const how={none:'Nothing logged',ok:'On track',under:'Under goal',warn:'A little over',bad:'Over'};
+ for(const k of days){const L=foodOf(k);L.forEach(x=>food.push([k,x.n,qty(x),r1(x.p*qty(x)),r1(x.c*qty(x)),r1(x.f*qty(x)),r1(x.fib*qty(x)),R(kcal(x)*qty(x))]));
+  const G=goals(k),E=eatenOf(k),A=dayOf(k).acts,ex=Object.entries(A).map(([id,m])=>`${(ACTS[id]||{n:id}).n} ${m} min`).join(', ')||'Rest',w=S.weights.find(x=>x.d===k);
+  sum.push([k,ex,stepsOf(k),w?W(w.kg):'',R(G.cal),L.length?R(kcal(E)):'',R(G.p),L.length?R(E.p):'',R(G.c),L.length?R(E.c):'',R(G.f),L.length?R(E.f):'',R(G.fib),L.length?R(E.fib):'',how[dayStatus(k)]])}
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+ const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Days" sheetId="1" r:id="rId1"/><sheet name="Food" sheetId="2" r:id="rId2"/></sheets></workbook>`;
+ const wbr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F5FD1"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0" fillId="0"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;
+ const blob=zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',wbr],['xl/styles.xml',sty],
+  ['xl/worksheets/sheet1.xml',sheetXml(sum,[12,26,9,11,12,13,14,11,13,10,11,9,12,10,15])],['xl/worksheets/sheet2.xml',sheetXml(food,[12,34,11,11,10,9,10,10])]]);
+ const name='boussole-'+TODAY+'.xlsx',file=new File([blob],name,{type:blob.type});
+ (async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Boussole spreadsheet'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved '+name)})()}
 /* ask the browser to keep Boussole's data even when space is low */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
