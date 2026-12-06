@@ -310,8 +310,10 @@ function copyText(t,btn,errEl){const ok=()=>{if(btn){btn.textContent='Copied ✓
 const aiBtns=t=>`<div class="two-btn" style="margin-top:8px"><a class="btn" href="https://claude.ai/new?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Ask Claude ↗</a><a class="btn" href="https://chatgpt.com/?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Ask ChatGPT ↗</a></div><p class="note" style="margin:6px 2px 0">Opens with the prompt already typed. Another AI app? Tap the prompt to copy it.</p>`;
 
 function ring(e,g,label,lv,pl,lvT){const fr=g>0?Math.min(e/g,1):0,c=COL[lv];pl=pl||0;
+ /* a plan within 5% of a goal counts as spot on (1 g over isn't a problem) */
+ if(pl>0&&g>0){const T=e+pl;if(Math.abs(T-g)<=g*0.05||(lvT==='ok'))lvT='ok';else if(T<g)lvT=''}
  const ghost=pl>0&&g>0?(()=>{const a1=fr*226.2,a2=Math.max(0,Math.min((e+pl)/g,1)*226.2-a1);return a2>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${COL[lvT]}" stroke-opacity=".35" stroke-width="8" stroke-dasharray="0 ${a1.toFixed(1)} ${a2.toFixed(1)} 400" transform="rotate(-90 44 44)"/>`:''})():'';
- if(pl>0){const T=e+pl,near=Math.abs(T-g)<=g*0.1;return ringSvg(e,g,label,fr,c,lv,ghost,`with plan ${R(T)}g${lvT==='warn'||lvT==='bad'?' ⚠':near||lvT==='ok'?' ✓':''}`,lvT==='warn'||lvT==='bad'?lvT:near||lvT==='ok'?'ok':'')}
+ if(pl>0){const T=e+pl;return ringSvg(e,g,label,fr,c,lv,ghost,`with plan ${R(T)}g${lvT==='ok'?' ✓':lvT?' ⚠':''}`,lvT)}
  const left=g-e,sub=lv==='warn'||lv==='bad'?`${R(-left)}g over`:lv==='ok'?(left<0?`${R(-left)}g extra ✓`:'Goal reached ✓'):`${R(Math.max(left,0))}g left`;
  return ringSvg(e,g,label,fr,c,lv,'',sub,lv)}
 function ringSvg(e,g,label,fr,c,lv,ghost,sub,slv){
