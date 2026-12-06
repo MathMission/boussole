@@ -219,7 +219,10 @@ const VIDEOS=[
  {id:'b-LMuKIdMYM',t:'Full body: dumbbells + cardio',min:24},
  {id:'ZrepZcqYma8',t:'Full body: bodyweight, no equipment',min:24}
 ];
-const vidOf=(k,D)=>D.vid==='own'?null:VIDEOS[(D.vid??(R(parse(k)/864e5)%VIDEOS.length+VIDEOS.length))%VIDEOS.length];
+/* the videos it cycles through: Boussole's (unless turned off) plus your own */
+const vpool=()=>{const P=(S.noDefVids?[]:VIDEOS).concat(S.vids||[]);return P.length?P:VIDEOS};
+const vidOf=(k,D)=>{if(D.vid==='own')return null;const P=vpool();return P[(D.vid??(R(parse(k)/864e5)%P.length+P.length))%P.length]};
+const ytId=u=>{const m=String(u).trim().match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||String(u).trim().match(/^([\w-]{11})$/);return m?m[1]:null};
 let playing=null,editAct=false;
 /* a day you haven't set copies the same weekday from last week, so your usual week becomes the default */
 /* a day you haven't changed follows your week */
@@ -511,15 +514,16 @@ function daySheet(){const t=dayText(sel);
 
 function vidCard(k,D){const v=vidOf(k,D);
  if(!v)return `<div class="vid own"><b>🏋️ Your own workout</b><button class="linkbtn" id="vshow">Show me a video</button></div>`;
- const n=VIDEOS.indexOf(v);
+ const P=vpool(),n=P.indexOf(v);
  return `<div class="vid">${playing===k?`<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0" title="${esc(v.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<button class="vthumb" id="vplay" aria-label="Play ${esc(v.t)}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy"><span>▶</span></button>`}
- <div class="vrow"><span class="n"><b>${esc(v.t)}</b><small>${v.min} min · video ${n+1} of ${VIDEOS.length}</small></span><a class="linkbtn" href="https://youtu.be/${v.id}" target="_blank" rel="noopener">YouTube ↗</a></div>
- <div class="vrow"><button class="linkbtn" id="vnext">Another video ↻</button><button class="linkbtn" id="vown">My own workout</button></div></div>`}
+ <div class="vrow"><span class="n"><b>${esc(v.t)}</b><small>${v.min} min · video ${n+1} of ${P.length}${(S.vids||[]).includes(v)?' · yours':''}</small></span><a class="linkbtn" href="https://youtu.be/${v.id}" target="_blank" rel="noopener">YouTube ↗</a></div>
+ <div class="vrow"><button class="linkbtn" id="vnext">Another video ↻</button><button class="linkbtn" id="vown">My own workout</button></div><button class="linkbtn" id="vmine" style="min-height:32px">🎬 My videos (${(S.vids||[]).length})</button></div>`}
 function setDay(fn,stepsOnly){const g=dayOf(sel),D=S.days[sel]||(S.days[sel]={steps:null});if(!stepsOnly&&!D.acts)D.acts={...g.acts};fn(D)}
 function bind(){
  $('menu').onclick=settings;if($('actedit'))$('actedit').onclick=()=>{editAct=!editAct;render()};if($('wk'))$('wk').onclick=()=>weekSheet();if($('pchg'))$('pchg').onclick=()=>planSheet();document.querySelectorAll('[data-pgo]').forEach(b=>b.onclick=()=>{sel=b.dataset.pgo;render()});
  if($('vplay'))$('vplay').onclick=()=>{playing=sel;render()};
- if($('vnext'))$('vnext').onclick=()=>{const D=dayOf(sel),cur=VIDEOS.indexOf(vidOf(sel,D)),nx=(cur+1)%VIDEOS.length;setDay(D=>{D.vid=nx;D.acts.str=VIDEOS[nx].min});playing=null;save();render()};
+ if($('vmine'))$('vmine').onclick=videosSheet;
+ if($('vnext'))$('vnext').onclick=()=>{const D=dayOf(sel),P=vpool(),cur=P.indexOf(vidOf(sel,D)),nx=(cur+1)%P.length;setDay(D=>{D.vid=nx;D.acts.str=P[nx].min});playing=null;save();render()};
  if($('vown'))$('vown').onclick=()=>{setDay(D=>{D.vid='own';D.acts.str=30});playing=null;save();render()};
  if($('vshow'))$('vshow').onclick=()=>{setDay(D=>{delete D.vid;D.acts.str=vidOf(sel,D).min});save();render()};document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;render()});
  $('prev').onclick=()=>{sel=addD(sel,-1);editAct=false;render()};$('next').onclick=()=>{sel=addD(sel,1);editAct=false;render()};
@@ -619,6 +623,22 @@ function bindAdd(){bindMealSeg();
  bindPaste(prev);
  $('fa').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No food numbers found. Paste the AI answer with protein, carbs and fat in it.';return}
   const mm=pickedMeal();closeSheet();change(()=>{S.food[sel]=foodOf(sel).concat(it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:mm})))},`Added to ${mm.toLowerCase()}: ${it.length} item${it.length>1?'s':''}.`)}}
+
+/* ---------- my videos: add your favourite strength workouts; they join the rotation ---------- */
+function videosSheet(){const V=S.vids||[];
+ openSheet(`<h3>My videos<button class="x" data-close aria-label="Close">✕</button></h3>
+ <p class="note">Add strength workouts you like. Boussole cycles through them on strength days, together with its own.</p>
+ <label for="vu">YouTube link</label><input id="vu" inputmode="url" placeholder="https://youtu.be/…">
+ <div class="row"><div><label for="vt">Name (optional)</label><input id="vt" maxlength="50" placeholder="Leg day with dumbbells"></div><div><label for="vm">Minutes</label><input id="vm" type="number" inputmode="numeric" min="5" max="120" value="30"></div></div>
+ <div class="err" id="ve"></div><button class="btn" id="vadd" style="margin-top:6px">Add video</button>
+ ${V.length?`<h2 style="margin-top:18px">Your videos</h2>${V.map((v,i)=>`<div class="fitem"><img src="https://i.ytimg.com/vi/${v.id}/default.jpg" alt="" style="width:64px;height:48px;border-radius:8px;object-fit:cover"><span class="n">${esc(v.t)}<small>${v.min} min</small></span><button class="x" data-vd="${i}" aria-label="Remove ${esc(v.t)}">✕</button></div>`).join('')}`:''}
+ <label class="mrow" style="margin-top:14px"><input type="checkbox" id="vdef" ${S.noDefVids?'':'checked'}><span>Include Boussole's ${VIDEOS.length} videos<small>Turn off to use only yours</small></span></label>`);
+ $('vu').oninput=async()=>{const id=ytId($('vu').value);if(!id||$('vt').value)return;try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://youtu.be/'+id));if(r.ok){const j=await r.json();if(!$('vt').value)$('vt').value=(j.title||'').slice(0,50)}}catch(e){}};
+ $('vadd').onclick=()=>{const id=ytId($('vu').value),m=Math.max(5,Math.min(120,parseInt($('vm').value,10)||30));if(!id){$('ve').textContent='Paste a YouTube link (youtu.be/… or youtube.com/watch?v=…).';return}
+  if(V.some(v=>v.id===id)){$('ve').textContent='That video is already in your list.';return}
+  S.vids=V.concat([{id,t:$('vt').value.trim()||'My workout video',min:m}]);save();render();videosSheet();toast('Video added to your rotation.')};
+ sh.querySelectorAll('[data-vd]').forEach(b=>b.onclick=()=>{S.vids.splice(+b.dataset.vd,1);save();render();videosSheet()});
+ $('vdef').onchange=()=>{S.noDefVids=!$('vdef').checked;if(S.noDefVids&&!(S.vids||[]).length){S.noDefVids=false;$('vdef').checked=true;toast('Add a video of your own first.');return}save();render()}}
 
 /* ---------- plan my meals ---------- */
 function mealCard(k){const L=mpOf(k),groups=mealOrder(k).map(m=>[m,L.map((x,i)=>[x,i]).filter(([x])=>x.m===m)]).filter(([,g])=>g.length);
