@@ -268,13 +268,16 @@ const isRest=k=>!Object.keys(dayOf(k).acts).length;
 const wtOn=k=>{if(!S.weights.length)return 24*(S.me.ht/100)**2;const w=S.weights.filter(x=>x.d<=k).sort((a,b)=>a.d<b.d?-1:1);return (w.length?w[w.length-1]:[...S.weights].sort((a,b)=>a.d<b.d?-1:1)[0]).kg};
 /* steps NOT counting runs (runs are counted separately). Unknown = a typical estimate. Weekends: about 25% fewer. */
 const usualSteps=k=>{const wk=S.me.stepsUnknown?7000:S.me.steps,we=[0,6].includes(parse(k).getDay());return we?Math.round(wk*0.75/500)*500:wk};
+/* steps are the total from your watch, runs included; the run's steps (about 160 a minute) are taken off so they aren't counted twice */
+const runSteps=k=>Object.entries(dayOf(k).acts).filter(([id])=>ACTS[id]&&ACTS[id].run).reduce((a,[,m])=>a+m*160,0);
+const netSteps=k=>Math.max(0,stepsOf(k)-runSteps(k));
 const stepsOf=k=>dayOf(k).steps??usualSteps(k);
 function auto(k,noEx){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex==='f'?-161:5);
  const A=noEx?{}:dayOf(k).acts;let ex=0,cpk=2.5,big=false,run=false,other=false;
  for(const [id,min] of Object.entries(A)){const a=ACTS[id];if(!a)continue;ex+=(a.met-1)*kg*min/60;
   if(a.run){run=true;let c=a.cpk;if(min>=75)c=Math.max(c,5.5);cpk=Math.max(cpk,c);if(a.big||min>=75)big=true}else{other=true;cpk=Math.max(cpk,a.cpk)}}
  if(run&&other)cpk+=0.5;
- const burn=bmr*1.25+stepsOf(k)*0.00035*kg+ex;
+ const burn=bmr*1.25+netSteps(k)*0.00035*kg+ex;
  const d0=kind().def,def=p.goal==='lose'?(big?d0/2:d0):0;
  const cal=burn*(1-def),pro=1.8*kg;
  let carb=cpk*kg,fat=(cal-pro*4-carb*4)/9;const mf=cal*0.22/9,mx=cal*0.32/9;
@@ -363,7 +366,7 @@ function render(){
   ${D.acts.str?vidCard(k,D):''}
   ${editAct?Object.entries(D.acts).map(([id,min])=>`<div class="mins"><span class="n">${ACTS[id].n}</span><button class="step" data-mm="${id}" aria-label="Less time">−</button><label class="mn"><input type="number" inputmode="numeric" min="5" max="300" data-mi="${id}" value="${min}" aria-label="${ACTS[id].n} minutes"> min</label><button class="step" data-mp="${id}" aria-label="More time">+</button></div>`).join(''):''}
   ${hasRun(k)?`<div class="mins"><span class="n">🕒 Run time<small class="stx">helps time your meals</small></span><input type="time" id="rtm" value="${runTime(k)}" style="width:auto;min-width:120px"></div>`:''}
-  <div class="mins"><span class="n">Steps<small class="stx">not counting your run${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><b>${(stepsOf(k)/1000).toFixed(stepsOf(k)%1000?1:0)}k</b><button class="step" id="sp" aria-label="More steps">+</button></div>
+  <div class="mins"><span class="n">Steps<small class="stx">total from your watch${runSteps(k)?` · run's ~${(runSteps(k)/1000).toFixed(1)}k taken off`:''}${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><b>${(stepsOf(k)/1000).toFixed(stepsOf(k)%1000?1:0)}k</b><button class="step" id="sp" aria-label="More steps">+</button></div>
   ${D.steps!=null?'<button class="linkbtn" id="sreset" style="min-height:30px;padding:0">I don\'t know: use my usual</button>':''}
  </div>
 
@@ -760,8 +763,8 @@ function profileForm(p){const kgv=p.wt||0,ht=p.ht||170,ft=Math.floor(ht/2.54/12)
  <div class="row"><div><label for="ag">Age</label><input id="ag" type="number" inputmode="numeric" value="${p.age||''}"></div>${p.noWt?'':`<div><label for="wt">Weight, optional (<span class="uw">${u==='kg'?'kg':'lb'}</span>)</label><input id="wt" type="number" inputmode="decimal" step="0.1" value="${kgv?R((u==='kg'?kgv:kgv*LB)*10)/10:''}"></div>`}</div>
  <div id="hti" class="row3" style="${u==='kg'?'display:none':''}"><div><label for="hf">Height (ft)</label><input id="hf" type="number" inputmode="numeric" value="${p.ht?ft:''}"></div><div><label for="hi">(in)</label><input id="hi" type="number" inputmode="numeric" value="${p.ht?inch:''}"></div></div>
  <div id="htc" style="${u==='kg'?'':'display:none'}"><label for="hc">Height (cm)</label><input id="hc" type="number" inputmode="numeric" value="${p.ht?R(ht):''}"></div>
- <label for="st">Steps on a usual weekday, not counting runs</label><div class="row"><input id="st" type="number" inputmode="numeric" step="500" value="${p.stepsUnknown?'':p.steps||''}" placeholder="e.g. 8000"><button class="btn ghost" id="sunk" type="button" style="min-height:44px;padding:8px">${p.stepsUnknown?'✓ ':''}I don't know</button></div>
- <p class="note" style="margin:4px 0 0">Your phone or watch shows this (take off your run's steps). At home all day is about 3,000; a busy day on your feet is 10,000 or more. Not sure? Tap <b>I don't know</b> and Boussole uses 7,000. Weekends count about 25% less. You can change any day.</p>
+ <label for="st">Steps on a usual weekday (from your phone or watch, runs included)</label><div class="row"><input id="st" type="number" inputmode="numeric" step="500" value="${p.stepsUnknown?'':p.steps||''}" placeholder="e.g. 8000"><button class="btn ghost" id="sunk" type="button" style="min-height:44px;padding:8px">${p.stepsUnknown?'✓ ':''}I don't know</button></div>
+ <p class="note" style="margin:4px 0 0">Use the total your phone or watch shows: Boussole takes off your run's steps for you. At home all day is about 3,000; a busy day on your feet is 10,000 or more. Not sure? Tap <b>I don't know</b> and Boussole uses 7,000. Weekends count about 25% less. You can change any day.</p>
  <span class="lab">Goal</span><div class="seg" id="gl"><button data-g="lose" class="${p.goal!=='keep'?'on':''}">Lose weight slowly</button><button data-g="keep" class="${p.goal==='keep'?'on':''}">Keep my weight</button></div>
  <p class="note" style="margin:4px 0 0">"Lose weight slowly" eats about 15% under what you burn (10% when training for a race), and only half that on long, hard and race days so your runs stay strong.</p>`}
 function bindProfile(p){if($('sunk'))$('sunk').onclick=()=>{p.stepsUnknown=!p.stepsUnknown;$('sunk').textContent=(p.stepsUnknown?'✓ ':'')+"I don't know";if(p.stepsUnknown)$('st').value=''};if($('st'))$('st').oninput=()=>{if($('st').value){p.stepsUnknown=false;$('sunk').textContent="I don't know"}};sh.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{p.kind=b.dataset.k;sh.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))});const seg=(id,key,attr)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{p[key]=b.dataset[attr];$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(key==='units'){$('hti').style.display=p.units==='kg'?'none':'';$('htc').style.display=p.units==='kg'?'':'none';sh.querySelectorAll('.uw').forEach(s=>s.textContent=p.units==='kg'?'kg':'lb');if($('wt')&&$('wt').value){const w=+$('wt').value;$('wt').value=R((p.units==='kg'?w/LB:w*LB)*10)/10}}});
