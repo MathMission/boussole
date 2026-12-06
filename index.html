@@ -26,7 +26,6 @@ h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;ali
 .mn{display:flex;align-items:center;gap:4px;margin:0;font-weight:700;color:var(--ink);font-size:15px}.mn input{width:64px;min-height:36px;padding:4px 6px;text-align:center;font-weight:700}
 .step{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;min-width:40px;min-height:36px;font-size:18px;cursor:pointer}
 .cal{text-align:center;margin-bottom:12px}.cal b{font-size:clamp(36px,11vw,48px);line-height:1.1}.cal .of{font-size:22px;color:var(--muted);font-weight:600}.cal .sub{display:block;color:var(--muted);font-size:14px}
-.cal .dsc{display:inline-block;margin-top:8px;background:var(--chip);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}.cal .dsc small{font-weight:400;margin-left:4px;letter-spacing:1px}
 .cal .sub.warn{color:var(--warn);font-weight:600}.cal .sub.bad{color:var(--bad);font-weight:600}
 .rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}
 .rings svg{width:100%;max-width:88px;display:block;margin:0 auto}
@@ -193,7 +192,7 @@ function render(){
 
  <div class="card"><h2>Food goals<button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
   <div class="cal"><b style="color:${cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
-   <span class="sub ${cl}">calories · ${calSub}</span>${(()=>{const sc=dayScore(k);return sc?`<span class="dsc">${sc.rank} · ${sc.n}/5 <small>${['cal','p','c','f','fib'].map(x=>sc.sy[x]).join('')}</small></span>`:''})()}</div>
+   <span class="sub ${cl}">calories · ${calSub}</span></div>
   ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i><span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i></div>`}
   <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true))}</div>
   <div class="two-btn"><button class="btn" id="add">+ Add food</button><button class="btn ghost" id="idea">What should I eat?</button></div>
