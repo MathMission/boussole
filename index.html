@@ -101,6 +101,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .stin{width:92px;min-height:40px;text-align:center;font-weight:700;font-size:16px;padding:6px}
 [data-off="1"] [data-sec="food"]{display:none}
 .offc{text-align:center}.offi{font-size:44px;line-height:1}.offc p{margin:6px 0}.sd i.off{background:none;font-style:normal;font-size:18px;display:flex;align-items:center;justify-content:center}
+.mini-seg{margin-top:6px;gap:4px}.mini-seg button{min-height:32px;padding:4px 8px;font-size:12px;flex:0 0 auto}
 .tr{border:none;background:none;font-size:16px;min-width:32px;min-height:36px;cursor:pointer;opacity:.25;filter:grayscale(1)}.tr.on{opacity:1;filter:none}
 .rwarn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
@@ -400,7 +401,7 @@ function render(){
 
  ${mpOf(k).length?mealCard(k):''}
  <div class="card" data-sec="food"><h2>${k===TODAY?"Today's food":k===addD(TODAY,-1)?"Yesterday's food":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s food"}${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
-  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg"><div class="mh"><span class="n"><b>${m}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
+  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg"><div class="mh"><span class="n"><b>${m}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
   ${L.length?'<button class="btn ghost" id="cday" style="margin-top:12px">📋 Copy my day</button>':''}
   ${(S.meals||[]).length?'<button class="linkbtn" id="mmeal" style="margin-top:6px">Manage my meals</button>':''}
  </div>
@@ -547,7 +548,9 @@ function bind(){
  document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{const m=b.dataset.skip;change(()=>{S.mp[sel]=mpOf(sel).filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Skipped ${m.toLowerCase()}.`)});
  document.querySelectorAll('[data-pqm],[data-pqp]').forEach(b=>b.onclick=()=>{const L=mpOf(sel),i=+(b.dataset.pqm??b.dataset.pqp),x=L[i],q=qty(x),up=b.dataset.pqp!=null;const nq=up?(q<1?q+0.5:q+1):(q>1?q-1:q-0.5);if(nq<=0){L.splice(i,1)}else x.q=nq;if(!L.length)delete S.mp[sel];save();render()});
  document.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{const L=mpOf(sel),x=L[+b.dataset.px];change(()=>{L.splice(+b.dataset.px,1);if(!L.length)delete S.mp[sel]},`Removed ${x.n} from the plan.`)});
- document.querySelectorAll('[data-meal]').forEach(b=>b.onclick=()=>{const m=S.meals[+b.dataset.meal],mm=m.m||curMeal(sel);change(()=>{S.food[sel]=foodOf(sel).concat(m.items.map(x=>({...x,m:mm})))},`Added ${m.n} to ${mm.toLowerCase()} (${m.items.length} item${m.items.length>1?'s':''}).`)});
+ document.querySelectorAll('[data-meal]').forEach(b=>b.onclick=()=>{const m=S.meals[+b.dataset.meal],mm=mealOfSaved(m);change(()=>{S.food[sel]=foodOf(sel).concat(m.items.map(x=>({...x,m:mm})))},`Added ${m.n} to ${mm.toLowerCase()} (${m.items.length} item${m.items.length>1?'s':''}).`)});
+ document.querySelectorAll('[data-mv2]').forEach(b=>b.onclick=()=>{const from=b.dataset.mv2;openSheet(`<h3>Move ${from.toLowerCase()} to…<button class="x" data-close aria-label="Close">✕</button></h3><div class="seg">${MSEL.filter(x=>x!==from).map(x=>`<button data-to="${x}">${x}</button>`).join('')}</div>`);
+  sh.querySelectorAll('[data-to]').forEach(t=>t.onclick=()=>{closeSheet();change(()=>{foodOf(sel).forEach(x=>{if((x.m||'Other')===from)x.m=t.dataset.to})},`Moved to ${t.dataset.to.toLowerCase()}.`)})});
  document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>saveMealSheet(b.dataset.sv));if($('mmeal'))$('mmeal').onclick=mealsSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;if($('gset'))$('gset').onclick=weightSheet;if($('wtog'))$('wtog').onclick=()=>{S.me.wChart=S.me.wChart===false;save();render()};
  if($('cday'))$('cday').onclick=daySheet;
  if($('clr'))$('clr').onclick=()=>change(()=>{delete S.food[sel]},'Removed all food for this day.');
@@ -582,11 +585,15 @@ function saveMealSheet(meal){const L=foodOf(sel).filter(x=>!meal||(x.m||'Other')
  $('msv').onclick=()=>{const n=$('mn').value.trim(),items=[...sh.querySelectorAll('[data-mi]')].filter(c=>c.checked).map(c=>({...L[+c.dataset.mi]}));
   if(!items.length){$('me').textContent='Pick at least one food.';return}if(!n){$('me').textContent='Give your meal a name.';return}
   S.meals=(S.meals||[]).filter(m=>m.n.toLowerCase()!==n.toLowerCase()).concat([{n,items,m:meal&&meal!=='Other'?meal:undefined}]);save();closeSheet();render();toast(`Saved “${n}”. Tap + ${n} to add it any day.`)}}
+/* which meal a saved meal goes into: the one you chose, or guessed from its name ("Usual oatmeal breakfast" → Breakfast) */
+function mealOfSaved(m){if(m.m)return m.m;const n=m.n.toLowerCase();return /breakfast|déjeuner|morning/.test(n)?'Breakfast':/lunch|dîner/.test(n)?'Lunch':/dinner|supper|souper/.test(n)?'Dinner':/snack|collation/.test(n)?'Snack':curMeal(sel)}
+const MSEL=['Breakfast','Before run','After run','Lunch','Snack','Dinner'];
 function mealsSheet(){const M=S.meals||[];
  openSheet(`<h3>My meals<button class="x" data-close aria-label="Close">✕</button></h3>
- ${M.length?M.map((m,i)=>{const t=m.items.reduce((a,x)=>a+kcal(x)*qty(x),0);return `<div class="fitem"><span class="n"><b>${esc(m.n)}</b><small>${m.items.map(x=>esc(x.n)).join(', ')} · ${R(t)} cal</small></span><button class="x" data-md="${i}" aria-label="Delete ${esc(m.n)}">✕</button></div>`}).join(''):'<p class="note">No saved meals yet.</p>'}
- <p class="note">To make a meal, log the foods, then tap <b>⭐ Save foods as a meal</b>. Saving with the same name replaces it.</p><button class="btn ghost" id="stp2">🥣 My staples</button>`);$('stp2').onclick=()=>staplesSheet(mealsSheet);
- sh.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.meals.splice(+b.dataset.md,1);save();render();mealsSheet()})}
+ ${M.length?M.map((m,i)=>{const t=m.items.reduce((a,x)=>a+kcal(x)*qty(x),0);return `<div class="fitem"><span class="n"><b>${esc(m.n)}</b><small>${m.items.map(x=>esc(x.n)).join(', ')} · ${R(t)} cal</small><span class="seg mini-seg">${MSEL.map(x=>`<button data-mmi="${i}" data-mmv="${x}" class="${mealOfSaved(m)===x&&m.m?'on':''}">${x}</button>`).join('')}</span></span><button class="x" data-md="${i}" aria-label="Delete ${esc(m.n)}">✕</button></div>`}).join(''):'<p class="note">No saved meals yet.</p>'}
+ <p class="note">Tap the meal each one goes into. To make a new one, log the foods, then tap <b>⭐ Save as a meal</b> on that meal. Saving with the same name replaces it.</p><button class="btn ghost" id="stp2">🥣 My staples</button>`);$('stp2').onclick=()=>staplesSheet(mealsSheet);
+ sh.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.meals.splice(+b.dataset.md,1);save();render();mealsSheet()});
+ sh.querySelectorAll('[data-mmi]').forEach(b=>b.onclick=()=>{S.meals[+b.dataset.mmi].m=b.dataset.mmv;save();render();mealsSheet()})}
 
 /* ---------- add food ---------- */
 const AIP=`I'm logging food in my runner app. Estimate what I ate from the photo and/or my description. If portions are unclear, assume typical portions. Reply with ONLY one code block (so I can tap Copy) and no other text. Inside it, one line per food, numbers only, in this exact format:
