@@ -404,7 +404,7 @@ function render(){
  ${mpOf(k).length?mealCard(k):''}
  <div class="card" data-sec="food"><h2>${k===TODAY?"Today's food":k===addD(TODAY,-1)?"Yesterday's food":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s food"}${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
   ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg"><div class="mh"><span class="n"><b>${m}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
-  ${L.length?'<button class="btn ghost" id="cday" style="margin-top:12px">📋 Copy my day</button>':''}
+  ${L.length?'<button class="btn ghost" id="aday" style="margin-top:12px">💬 Ask AI about this day</button><button class="btn ghost" id="cday" style="margin-top:8px">📋 Copy my day</button>':''}
   ${(S.meals||[]).length?'<button class="linkbtn" id="mmeal" style="margin-top:6px">Manage my meals</button>':''}
  </div>
 
@@ -544,7 +544,7 @@ function bind(){
  if($('offon'))$('offon').onclick=offSheet;if($('offoff'))$('offoff').onclick=()=>change(()=>{delete S.off[sel]},'Tracking is back on.');
  $('add').onclick=foodSheet;
  if($('rtm'))$('rtm').onchange=()=>{const v=$('rtm').value;setDay(D=>{D.rt=v||undefined},1);if(v)S.me.rt=v;save();render();toast(v?`Run at ${fmtT(v)}. Meal plans will time food around it.`:'Run time cleared.')};
- if($('mpask'))$('mpask').onclick=askPlanSheet;$('pmeal').onclick=()=>planMealsSheet();
+ if($('mpask'))$('mpask').onclick=askPlanSheet;if($('aday'))$('aday').onclick=askDaySheet;$('pmeal').onclick=()=>planMealsSheet();
  if($('mpclr'))$('mpclr').onclick=()=>change(()=>{delete S.mp[sel]},'Meal plan cleared.');
  document.querySelectorAll('[data-ate]').forEach(b=>b.onclick=()=>{const m=b.dataset.ate,L=mpOf(sel),it=L.filter(x=>x.m===m);change(()=>{S.food[sel]=foodOf(sel).concat(it.map(x=>({...x})));S.mp[sel]=L.filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Logged ${m.toLowerCase()} 🎉`)});
  document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{const m=b.dataset.skip;change(()=>{S.mp[sel]=mpOf(sel).filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Skipped ${m.toLowerCase()}.`)});
@@ -574,10 +574,11 @@ function staplesSheet(back){
  <div class="prompt" id="spb"><button class="qc" id="scp">Copy</button>${esc(SP)}</div>${aiBtns(SP)}</details>
  <div style="display:flex;align-items:end;justify-content:space-between;gap:8px;margin-top:12px"><label for="stx" class="lab" style="margin:0">One per line</label><button class="linkbtn" id="spst">Paste</button></div>
  <textarea id="stx" style="min-height:180px" placeholder="Greek yogurt 2%, Oikos&#10;Salted mixed nuts&#10;Chia seeds&#10;Hemp hearts&#10;Large oat flakes, Quaker">${esc(S.staples||'')}</textarea><div class="err" id="se"></div>
- <button class="btn" id="ssv" style="margin-top:10px">Save staples</button>`);
+ <label for="dtx" style="margin-top:16px">Foods I don't eat (the AI never suggests these)</label><textarea id="dtx" style="min-height:70px" placeholder="Kiwi, mushrooms">${esc(S.dislikes||'')}</textarea>
+ <button class="btn" id="ssv" style="margin-top:10px">Save</button>`);
  $('spb').onclick=()=>copyText(SP,$('scp'),$('se'));
  $('spst').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)throw 0;const L=t.replace(/```[a-z]*/gi,'').split(/\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').trim()).filter(Boolean);const cur=$('stx').value.trim();$('stx').value=(cur?cur+'\n':'')+L.join('\n')}catch(e){$('se').textContent='Press and hold in the box, then choose Paste.';$('stx').focus()}};
- const go=()=>{S.staples=$('stx').value.trim();save();(back||closeSheet)()};$('ssv').onclick=()=>{go();toast('Staples saved.')};$('sback').onclick=go}
+ const go=()=>{S.staples=$('stx').value.trim();S.dislikes=$('dtx').value.trim();save();(back||closeSheet)()};$('ssv').onclick=()=>{go();toast('Staples saved.')};$('sback').onclick=go}
 function saveMealSheet(meal){const L=foodOf(sel).filter(x=>!meal||(x.m||'Other')===meal);
  openSheet(`<h3>Save as a meal<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note">Pick the foods that make up this meal, then give it a name. Next time, one tap adds them all.</p>
@@ -608,6 +609,8 @@ Red wine (5 oz glass) | 0 | 4 | 0 | 0 | 14
 If my food isn't in this message yet, reply only: "Ready! Send me a photo or a quick description of what you ate." Then wait for it.
 Here's what I ate (photo attached, or described here): `;
 /* staples: foods you always have, with the exact products, added to every AI prompt */
+/* foods you don't eat: never suggested by the AI */
+const avoidTxt=()=>{const L=(S.dislikes||'').split(/[\n,]/).map(x=>x.trim()).filter(Boolean);return L.length?`\nNever suggest these, I don't eat them: ${L.join(', ')}.`:''};
 const staplesTxt=()=>(S.staples||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
 const withStaples=(t,lead)=>{const L=staplesTxt();if(!L.length)return t;const i=t.lastIndexOf("Here's what I ate");const add=`${lead}\n${L.map(x=>'- '+x).join('\n')}\n`;return i>=0?t.slice(0,i)+add+t.slice(i):t+'\n'+add};
 const aiPrompt=()=>withStaples(AIP,'These are the staples I usually have. When I mention one, use this exact product for the numbers:');
@@ -673,7 +676,7 @@ Format every reply with a new plan like this:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
-If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
  openSheet(`<h3>Ask AI about my plan<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Just ran? Not hungry? Eating out? Tell your AI app. It has your plan, what you ate and the time, and adjusts the rest of your day.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
@@ -684,6 +687,27 @@ If we change anything, end EVERY reply with the full updated code block.${staple
  bindPaste(prev);
  $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No meals found. Paste the code block from your AI app.';return}
   closeSheet();change(()=>{S.mp=S.mp||{};S.mp[k]=it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m}))},'Plan updated.')}}
+/* ask the AI about what's logged for a day (why am I over? swap something?) and replace it with the fixed version */
+function askDaySheet(){const k=sel,L=foodOf(k),E=eatenOf(k),G=goals(k),day=k===TODAY?'today':k===addD(TODAY,1)?'tomorrow':parse(k).toLocaleDateString(undefined,{weekday:'long'});
+ const lines=L.map(x=>`${x.m&&x.m!=='Other'?x.m+': ':''}${x.n}${qty(x)!==1?' ×'+qty(x):''} | ${r1(x.p*qty(x))} | ${r1(x.c*qty(x))} | ${r1(x.f*qty(x))} | ${r1(x.fib*qty(x))} | ${r1((x.al||0)*qty(x))}`).join('\n');
+ const t=`I'm a runner tracking my food. Here's my food for ${day} (Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g):
+${lines}
+Total: ${R(kcal(E))} calories, ${R(E.p)} g protein, ${R(E.c)} g carbs, ${R(E.f)} g fat, ${R(E.fib)} g fibre.
+My goals: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre. ${fuelTxt(k)}
+First, briefly tell me where I'm over or under and which foods cause it. Then ask me what I'd like to change, and wait for my answer.
+When we change things, keep realistic portions, and end EVERY reply with ONE code block with the whole day, one line per food, in this exact format:
+Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
+Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬. After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
+ openSheet(`<h3>Ask AI about this day<button class="x" data-close aria-label="Close">✕</button></h3>
+ <p class="note"><b>1.</b> Your AI app sees everything logged and your goals. It explains where you're over or under, then helps you change things.</p>
+ <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
+ <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the last code block and <b>Paste</b> here. It <b>replaces</b> this day's food (you can Undo).</p>
+ ${pasteBox('Breakfast: Quick oats (½ cup dry) | 5 | 27 | 3 | 4 | 0')}<button class="btn" id="mpgo" style="margin-top:8px">Replace this day's food</button>`);
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));
+ const prev=()=>{const it=parsePlan($('pa').value,null);$('fe').textContent='';$('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${it.length} foods · ${R(it.reduce((a,x)=>a+kcal(x),0))} cal.</p>`:'';return it};
+ bindPaste(prev);
+ $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No foods found. Paste the code block from your AI app.';return}
+  closeSheet();change(()=>{S.food[k]=it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m||curMeal(k)}))},'Day updated.')}}
 function parsePlan(t,def){const out=[];let cur=def===undefined?'Other':def;const RX=/^\s*(?:[#*\-•]+\s*)?\**\s*(breakfast|lunch|dinner|supper|snacks?|dessert|before[ -]run|pre[ -]run|after[ -]run|post[ -]run|recovery)\s*\**\s*[:\-–]?\s*(.*)$/i;
  String(t).replace(/```[a-z]*/gi,'').split(/\r?\n/).forEach(line=>{const m=RX.exec(line);let rest=line;
   if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')||w==='dessert'?'Snack':/^(before|pre)/.test(w)?'Before run':/^(after|post|recov)/.test(w)?'After run':'Dinner';rest=m[2];if(!rest.trim())return}
@@ -704,7 +728,7 @@ Example:
 Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
 Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(sel)?', Before run, After run':''}. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
-If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
  <div class="seg" style="margin-bottom:10px"><button class="on">One day</button><button id="pmw">7 days</button></div>
  <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI asks what you have, then plans meals that add up to your goals. Chat until it's right.</p>
@@ -741,7 +765,7 @@ Example:
 Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
 Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner, Before run, After run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 4. After the code block, write: "Copy and paste this into your app."
-If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
  <div class="seg" style="margin-bottom:10px"><button id="pmd">One day</button><button class="on">7 days</button></div>
  <p class="note"><b>${short(days[0])} – ${short(days[6])}.</b> Each day's goals follow its training. You also get a grocery list.</p>
@@ -768,7 +792,7 @@ Format every reply with ideas like this:
 Food | protein g | carbs g | fat g | fibre g | alcohol g
 Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat (sweets, dessert, chips) with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
-If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}${avoidTxt()}`;
  openSheet(`<h3>What should I eat?<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI first asks what's in your fridge and what needs to be used up, then suggests meals that fit what you have left. Chat until the meal is right.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
