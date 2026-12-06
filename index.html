@@ -279,7 +279,7 @@ function auto(k,noEx){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex
   if(a.run){run=true;let c=a.cpk;if(min>=75)c=Math.max(c,5.5);cpk=Math.max(cpk,c);if(a.big||min>=75)big=true}else{other=true;cpk=Math.max(cpk,a.cpk)}}
  if(run&&other)cpk+=0.5;
  const burn=bmr*1.25+netSteps(k)*0.00035*kg+ex;
- const d0=kind().def,def=p.goal==='lose'?(big?d0/2:d0):0;
+ const d0=raceDay(k)?KINDS.race.def:(KINDS[(MODES[mode()]||{}).kind||S.me.kind]||KINDS.base).def,def=p.goal==='lose'?(big?d0/2:d0):0;
  const cal=burn*(1-def),pro=1.8*kg;
  let carb=cpk*kg,fat=(cal-pro*4-carb*4)/9;const mf=cal*0.22/9,mx=cal*0.32/9;
  if(fat<mf)fat=mf;if(fat>mx)fat=mx;carb=Math.max(0,(cal-pro*4-fat*9)/4);
