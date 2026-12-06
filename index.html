@@ -485,7 +485,7 @@ function bind(){
  $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000)},1);save();render()};if($('sreset'))$('sreset').onclick=()=>{setDay(D=>{D.steps=null},1);save();render()};
  $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000)},1);save();render()};
  if($('dreset'))$('dreset').onclick=()=>{const D=S.days[sel];if(D){delete D.acts;delete D.vid;if(D.steps==null)delete S.days[sel]}save();render();toast('Back to the plan.')};
- $('add').onclick=foodSheet;$('pmeal').onclick=planMealsSheet;
+ $('add').onclick=foodSheet;$('pmeal').onclick=()=>planMealsSheet();
  if($('mpclr'))$('mpclr').onclick=()=>change(()=>{delete S.mp[sel]},'Meal plan cleared.');
  document.querySelectorAll('[data-ate]').forEach(b=>b.onclick=()=>{const m=b.dataset.ate,L=mpOf(sel),it=L.filter(x=>x.m===m);change(()=>{S.food[sel]=foodOf(sel).concat(it.map(({m,...x})=>x));S.mp[sel]=L.filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Logged ${m.toLowerCase()} 🎉`)});
  document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{const m=b.dataset.skip;change(()=>{S.mp[sel]=mpOf(sel).filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Skipped ${m.toLowerCase()}.`)});
@@ -578,7 +578,7 @@ function parsePlan(t){const out=[];let cur='Other';const RX=/^\s*(?:[#*\-•]+\s
  String(t).replace(/```[a-z]*/gi,'').split(/\r?\n/).forEach(line=>{const m=RX.exec(line);let rest=line;
   if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')||w==='dessert'?'Snack':'Dinner';rest=m[2];if(!rest.trim())return}
   parseAI(rest).forEach(x=>out.push({...x,m:cur}))});return out}
-function planMealsSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),L=foodOf(sel);
+function planMealsSheet(wk){if(wk)return planWeekSheet();const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),L=foodOf(sel);
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
  const day=sel===TODAY?'today':sel===addD(TODAY,1)?'tomorrow':parse(sel).toLocaleDateString(undefined,{weekday:'long'});
  const t=`I'm a runner planning my meals for ${day}. ${acts.length?'Exercise: '+acts.join(' and ')+'.':'It is a rest day.'}
@@ -595,16 +595,53 @@ Use these meal names: Breakfast, Lunch, Snack, Dinner. Use 0 for alcohol unless 
 3. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
+ <div class="seg" style="margin-bottom:10px"><button class="on">One day</button><button id="pmw">7 days</button></div>
  <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI asks what you have, then plans meals that add up to your goals. Chat until it's right.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
  <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the last code block, come back and tap <b>Paste</b>. Your plan shows as light rings until you eat each meal.</p>
  ${pasteBox('Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0')}<button class="btn" id="mpgo" style="margin-top:8px">Use this plan</button>`);
- $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));$('pmw').onclick=()=>planWeekSheet();
  const prev=()=>{const it=parsePlan($('pa').value);$('fe').textContent='';const by=MEALS.map(m=>[m,it.filter(x=>x.m===m)]).filter(([,g])=>g.length);
   $('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${by.map(([m,g])=>`<b>${m}</b> (${g.length} food${g.length>1?'s':''}, ${R(g.reduce((a,x)=>a+kcal(x),0))} cal)`).join(', ')}.</p>`:'';return it};
  bindPaste(prev);
  $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No meals found. Paste the code block from your AI app.';return}
   closeSheet();change(()=>{S.mp=S.mp||{};S.mp[sel]=it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m}))},'Meal plan ready. Tap ✓ I ate this after each meal.')}}
+
+/* a whole week: each line starts with the day, e.g. "Tue Lunch: Chicken (120 g) | 36 | 0 | 4 | 0 | 0" */
+const DAB=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function parseWeek(t,start){const out=[];let curD=null;const DX=/^\s*(?:[#*\-•]+\s*)?\**\s*(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?\**\s*(?:[,·:\-–]\s*)?(.*)$/i;
+ String(t).replace(/```[a-z]*/gi,'').split(/\r?\n/).forEach(line=>{const m=DX.exec(line);let rest=line;
+  if(m){const dow=DAB.findIndex(d=>d.toLowerCase()===m[1].toLowerCase().slice(0,3));for(let i=0;i<7;i++){const d=addD(start,i);if(parse(d).getDay()===dow){curD=d;break}}rest=m[2];if(!rest.trim())return}
+  if(!curD)return;parsePlan(rest).forEach(x=>out.push({...x,d:curD}))});return out}
+function planWeekSheet(){const start=sel,days=[...Array(7)].map((_,i)=>addD(start,i));
+ const lines=days.map(d=>{const G=goals(d),a=Object.entries(dayOf(d).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} ${m} min`);return `- ${DAB[parse(d).getDay()]} ${short(d)} (${a.length?a.join(' + '):'rest day'}): ${R(G.cal)} cal, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre`});
+ const t=`I'm a runner planning my meals for the 7 days from ${short(days[0])} to ${short(days[6])}. My goals change with my training:
+${lines.join('\n')}
+Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry? Anything to use up soon? Foods you don't like? How much cooking do you want to do (batch cooking and leftovers are welcome)? Which meals should I plan? Then wait for my answer.
+After I answer, plan the week so each day adds up to that day's goals as closely as possible (within about 5%). Reuse ingredients and leftovers to keep shopping and cooking simple.
+Format every reply with a plan like this:
+1. A short list by day and meal, with amounts (grams and cups).
+2. A grocery list for the week, grouped by store section.
+3. At the very end, ONE code block with every food, one line per food, starting with the day and the meal, numbers only, in this exact format:
+Day Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
+Example:
+Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
+Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+4. After the code block, write: "Copy and paste this into your app."
+If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+ openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
+ <div class="seg" style="margin-bottom:10px"><button id="pmd">One day</button><button class="on">7 days</button></div>
+ <p class="note"><b>${short(days[0])} – ${short(days[6])}.</b> Each day's goals follow its training. You also get a grocery list.</p>
+ <p class="note"><b>1.</b> Tap <b>Ask Claude</b> or <b>Ask ChatGPT</b>. The AI asks what you have and how much you want to cook, then plans the week. Chat until it's right.</p>
+ <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
+ <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the last code block, come back and tap <b>Paste</b>. Each day gets its own planned meals and light rings.</p>
+ ${pasteBox('Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0')}<button class="btn" id="mpgo" style="margin-top:8px">Use this week's plan</button>`);
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));$('pmd').onclick=()=>planMealsSheet();
+ const prev=()=>{const it=parseWeek($('pa').value,start),ds=[...new Set(it.map(x=>x.d))].sort();$('fe').textContent='';
+  $('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${ds.length} day${ds.length>1?'s':''}: ${ds.map(d=>`<b>${DAB[parse(d).getDay()]}</b> ${R(it.filter(x=>x.d===d).reduce((a,x)=>a+kcal(x),0))} cal`).join(', ')}.</p>`:'';return it};
+ bindPaste(prev);
+ $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No meals found. Paste the code block from your AI app (lines start with the day, like "Tue Lunch:").';return}
+  const ds=[...new Set(it.map(x=>x.d))];closeSheet();change(()=>{S.mp=S.mp||{};ds.forEach(d=>{S.mp[d]=it.filter(x=>x.d===d).map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m}))})},`Planned ${ds.length} days. Use ‹ › to see each day.`)}}
 
 /* ---------- what should I eat ---------- */
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
