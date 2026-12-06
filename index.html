@@ -94,6 +94,8 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .stx{display:block;font-size:12px;color:var(--muted)}
 .warn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
+.mini{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;min-width:36px;min-height:32px;font-size:18px;line-height:1;cursor:pointer;margin-left:4px;flex:none}
+h2 .mini{order:9}.card.min{padding-bottom:6px}.card.min>:not(h2){display:none}.card.min h2>:not(.mini):not(span){display:none}.card.min h2{margin-bottom:6px}
 .sess{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}.sess i{color:var(--muted)}
 .wday{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;border-top:1px solid var(--line);background:none;color:var(--ink);padding:12px 2px;min-height:52px;cursor:pointer;font-size:15px;font-family:inherit}
 .wday b{width:96px;flex:none}.wday span{flex:1;color:var(--muted)}.wday i{font-style:normal;color:var(--muted);font-size:20px}
@@ -344,6 +346,10 @@ function render(){
  </div>
  <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.${Object.values(S.me.hide||{}).some(Boolean)?'<br>Some sections are hidden. Show them in Settings (☰).':''}</footer>`;
  $('app').dataset.hide=Object.keys(S.me.hide||{}).filter(x=>S.me.hide[x]).join(' ');
+ /* a − in each section's corner folds it down to its title (handy when showing your screen to someone) */
+ document.querySelectorAll('#app .card[data-sec]').forEach(c=>{const h=c.querySelector('h2');if(!h)return;const id=c.dataset.sec,m=!!(S.me.min||{})[id];c.classList.toggle('min',m);
+  const b=document.createElement('button');b.className='mini';b.textContent=m?'+':'−';b.setAttribute('aria-label',(m?'Show ':'Fold ')+id);b.setAttribute('aria-expanded',String(!m));
+  b.onclick=()=>{S.me.min=S.me.min||{};S.me.min[id]=!m;if(!S.me.min[id])delete S.me.min[id];save();render()};h.appendChild(b)});
  bind()}
 
 const wv=kg=>imp()?kg*LB:kg,u=()=>imp()?'lb':'kg',r1=x=>R(x*10)/10,short=k=>parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
