@@ -262,9 +262,9 @@ const hasRun=k=>Object.keys(dayOf(k).acts).some(id=>ACTS[id]&&ACTS[id].run);
 const runTime=k=>((S.days[k]||{}).rt)||S.me.rt||'';
 const fmtT=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
 /* realistic portions: no giant meals; spread food out on training days */
-const portionTxt=k=>{const tr=Object.keys(dayOf(k).acts).length>0,cap=Math.max(450,Math.min(700,R(goals(k).cal*0.3/50)*50));
- return `Keep every meal a size one person can really eat: about ${cap} calories at most and one normal plate. ${tr?'This is a training day, so spread the food over 5–6 times: breakfast, lunch and dinner plus snacks, including one before and one after the workout (the after-workout snack can come right before or after lunch).':'This is a rest day: 3 meals, plus 1 snack only if needed.'}`};
-const portionWeek=`Keep every meal a size one person can really eat: about 650 calories at most and one normal plate. On training days spread the food over 5–6 times (breakfast, lunch, dinner, plus a snack before and after the workout); on rest days, 3 meals plus 1 snack only if needed.`;
+const portionTxt=k=>{const tr=hasRun(k),wo=!tr&&Object.keys(dayOf(k).acts).length>0,cap=Math.max(450,Math.min(700,R(goals(k).cal*0.3/50)*50));
+ return `Keep every meal a size one person can really eat: about ${cap} calories at most and one normal plate. ${tr?'This is a run day, so spread the food over 5–6 times: breakfast, lunch and dinner plus snacks, including one before and one after the run (the after-run snack can come right before or after lunch).':wo?'There is no run today (only a strength or other workout): 3 meals plus 1–2 regular snacks. Do not add before-run or after-run snacks.':'This is a rest day with no run: 3 meals, plus 1 snack only if needed. Do not add before-run or after-run snacks.'}`};
+const portionWeek=`Keep every meal a size one person can really eat: about 650 calories at most and one normal plate. On run days spread the food over 5–6 times (breakfast, lunch, dinner, plus a snack before and after the run). On days with no run (strength, other workouts or rest), 3 meals plus 1–2 snacks, and no before-run or after-run snacks.`;
 function fuelTxt(k){if(!hasRun(k))return '';const t=runTime(k),a=Object.entries(dayOf(k).acts).filter(([id])=>ACTS[id]&&ACTS[id].run).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`).join(' and ');
  return `Run: ${a}${t?' at '+fmtT(t):' (time not set yet: ask me when I run)'}. Time my food around it: a meal with carbs 2–4 hours before (if I run early in the morning, a carb-rich dinner the night before and a small breakfast), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". For an easy run under an hour this matters less, so keep it light and simple.`}
 function dayOf(k){const o=S.days[k];if(o&&o.acts)return o;const p=planned(k);return {...p,acts:{...p.acts},steps:o?o.steps??null:null,vid:o?o.vid:undefined,guess:1}}
@@ -671,7 +671,7 @@ Format every reply with a new plan like this:
 1. A short list of the rest of the day by meal, with amounts and rough times.
 2. At the very end, ONE code block with the whole rest of the day, one line per food, in this exact format:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
-Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬.
+Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, After run':''}. Start the name of a treat with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Ask AI about my plan<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -694,7 +694,7 @@ My goals: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)
 First, briefly tell me where I'm over or under and which foods cause it. Then ask me what I'd like to change, and wait for my answer.
 When we change things, keep realistic portions, and end EVERY reply with ONE code block with the whole day, one line per food, in this exact format:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
-Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬. After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, After run':''}. Start the name of a treat with 🍬. After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Ask AI about this day<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Your AI app sees everything logged and your goals. It explains where you're over or under, then helps you change things.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
@@ -760,7 +760,7 @@ Format every reply with a plan like this:
 Day Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Example:
 Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
-Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner, Before run, After run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner. Use Before run and After run only on days with a run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 4. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
