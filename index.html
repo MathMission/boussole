@@ -94,7 +94,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .stx{display:block;font-size:12px;color:var(--muted)}
 .rrow{display:flex;align-items:center;gap:8px;padding:0}.rrow .rmain{flex:1;text-align:left;background:none;border:none;color:inherit;padding:10px 14px;cursor:pointer;font:inherit;min-height:48px}.rrow .rmain small{display:block;color:var(--muted);font-size:13px}
 .rx{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-weight:700;font-size:13px;min-height:36px;padding:0 10px;margin-right:10px;cursor:pointer;flex:none;font-family:inherit}
-.warn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
+.rwarn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
 .mini{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;min-width:36px;min-height:32px;font-size:18px;line-height:1;cursor:pointer;margin-left:4px;flex:none}
 h2 .mini{order:9}.card.min{padding-bottom:6px}.card.min>:not(h2){display:none}.card.min h2>:not(.mini):not(span){display:none}.card.min h2{margin-bottom:6px}
@@ -644,7 +644,7 @@ function raceSheet(first,st){const R0=S.race||{};st=st||{plan:R0.plan,date:R0.da
  <div class="row"><div><label for="rd">Race date</label><input id="rd" type="date" min="${TODAY}" value="${date}"></div><div><label for="rn">Name (optional)</label><input id="rn" maxlength="40" placeholder="${DNAME[dist]}" value="${esc(st.name)}"></div></div>
  <span class="lab">Distance</span><div class="seg" id="rds">${[5,10,21].map(n=>`<button data-d="${n}" class="${dist===n?'on':''}">${n===21?'Half marathon':n+' km'}</button>`).join('')}</div>
  <span class="lab">${dist===21?'How many times a week will you run?':'Your level'}</span>${levels.map(([id,n,d])=>`<button class="opt ${st.plan===id?'on':''}" data-rl="${id}"><b>${n}</b><small>${d}</small></button>`).join('')}
- ${!date?'<p class="note">Pick your race date to see when the plan starts.</p>':short_?`<p class="warn">⚠️ <b>Not much time:</b> this is a ${P.nb}-week plan and your race is in ${wkLeft} week${wkLeft>1?'s':''}. Use it only if you've already been training. You'll start at week ${P.nb-wkLeft+1} so the plan finishes on race day.</p>`:
+ ${!date?'<p class="note">Pick your race date to see when the plan starts.</p>':short_?`<p class="rwarn">⚠️ <b>Not much time:</b> this is a ${P.nb}-week plan and your race is in ${wkLeft} week${wkLeft>1?'s':''}. Use it only if you've already been training. You'll start at week ${P.nb-wkLeft+1} so the plan finishes on race day.</p>`:
   `<p class="note"><b>${P.nb}-week plan, starts ${parse(start).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}.</b> ${daysBetween(thisMon,start)>=7?`Until then: ${daysBetween(thisMon,start)>=56&&(!S.plan||S.plan.id==='base8')?'Base building, then Maintenance running':'Maintenance running'}${S.plan?' (your current plan)':''}.`:''}</p>`}
  ${date?`<details class="how"><summary>See the full plan</summary>${planWeeks(st.plan,date)}</details>`:''}
  <p class="note" style="font-size:12px">${CREDIT[P.src]||''}</p>
