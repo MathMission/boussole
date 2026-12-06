@@ -97,6 +97,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .gh{position:absolute;top:0;height:100%;background:var(--accent);opacity:.3;border-radius:9px}
 .mg{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.mh{display:flex;align-items:center;gap:8px}.mh .n{flex:1}.mh small{display:block;color:var(--muted);font-size:12px}
 .btn.ate{width:auto;min-height:38px;padding:6px 14px;font-size:14px;background:var(--ok)}.alc.plan{color:var(--ink)}
+.mg.next{background:light-dark(#EEF7F1,#18291f);border-radius:12px;padding:8px;margin-left:-8px;margin-right:-8px}.nx{background:var(--ok);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;vertical-align:2px}
 .tr{border:none;background:none;font-size:16px;min-width:32px;min-height:36px;cursor:pointer;opacity:.25;filter:grayscale(1)}.tr.on{opacity:1;filter:none}
 .rwarn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
@@ -247,9 +248,15 @@ function raceDay(k){const M=raceMap();if(!M||k<M.start||k>M.end)return null;cons
  return {acts,w,of:M.nb,name:S.race.name,sess:main,left:daysBetween(k,M.end)}}
 /* a day follows the plan unless you changed its sessions; changing only the steps keeps it on the plan */
 function planned(k){const rd=raceDay(k);if(rd)return {acts:rd.acts,plan:1};const p=planDay(k);if(p)return {acts:p.acts,plan:1};return {acts:{...(week()[parse(k).getDay()]||{})}}}
+/* run time: per day, falling back to your usual run time */
+const hasRun=k=>Object.keys(dayOf(k).acts).some(id=>ACTS[id]&&ACTS[id].run);
+const runTime=k=>((S.days[k]||{}).rt)||S.me.rt||'';
+const fmtT=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
+function fuelTxt(k){if(!hasRun(k))return '';const t=runTime(k),a=Object.entries(dayOf(k).acts).filter(([id])=>ACTS[id]&&ACTS[id].run).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`).join(' and ');
+ return `Run: ${a}${t?' at '+fmtT(t):' (time not set yet: ask me when I run)'}. Time my food around it: a meal with carbs 2–4 hours before (if I run early in the morning, a carb-rich dinner the night before and a small breakfast), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". For an easy run under an hour this matters less, so keep it light and simple.`}
 function dayOf(k){const o=S.days[k];if(o&&o.acts)return o;const p=planned(k);return {...p,acts:{...p.acts},steps:o?o.steps??null:null,vid:o?o.vid:undefined,guess:1}}
 /* when the plan changes, days from today on follow the new plan (steps you set are kept) */
-function clearFuture(){for(const k in S.days)if(k>=TODAY){delete S.days[k].acts;delete S.days[k].vid;if(S.days[k].steps==null)delete S.days[k]}}
+function clearFuture(){for(const k in S.days)if(k>=TODAY){delete S.days[k].acts;delete S.days[k].vid;if(S.days[k].steps==null&&!S.days[k].rt)delete S.days[k]}}
 const isRest=k=>!Object.keys(dayOf(k).acts).length;
 
 /* ---------- the numbers ---------- */
@@ -280,7 +287,10 @@ const qty=x=>x.q||1;
 /* planned meals: a day's plan from your AI app; it only counts once you tap "I ate this" */
 const mpOf=k=>(S.mp&&S.mp[k])||[];
 const sumOf=L=>L.reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x),al:a.al+(x.al||0)*qty(x)}),{p:0,c:0,f:0,fib:0,al:0});
-const MEALS=['Breakfast','Lunch','Snack','Dinner','Other'];
+const MEALS=['Breakfast','Before run','After run','Lunch','Snack','Dinner','Other'];
+/* order meals by roughly when they happen, using the run time */
+const mealOrder=k=>{const t=runTime(k),h=t?(+t.split(':')[0])+(+t.split(':')[1])/60:null,at={Breakfast:8,Lunch:12,Snack:15.5,Dinner:18.5,Other:23,'Before run':h!=null?h-0.75:10,'After run':h!=null?h+0.6:10.5};return [...MEALS].sort((a,b)=>at[a]-at[b])};
+const mealHour=(k,m)=>{const t=runTime(k),h=t?(+t.split(':')[0])+(+t.split(':')[1])/60:null;return {Breakfast:8,Lunch:12,Snack:15.5,Dinner:18.5,Other:23,'Before run':h!=null?h-0.75:10,'After run':h!=null?h+0.6:10.5}[m]};
 const eatenOf=k=>foodOf(k).reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x),al:a.al+(x.al||0)*qty(x)}),{p:0,c:0,f:0,fib:0,al:0});
 /* treats: marked by the AI with 🍬, or by tapping 🍬 on a food. Their calories are already in the total; this just shows how many came from treats. */
 const isTreat=x=>x.t===true||(x.t!==false&&/🍬|\(treat\)/i.test(x.n));
@@ -348,6 +358,7 @@ function render(){
   ${raceDay(k)?'':Object.keys(D.acts).filter(id=>HOW[id]).map(id=>`<details class="how"${Object.keys(D.acts).length===1?' open':''}><summary>${HOW[id][0]}: how to do it</summary><p>${HOW[id][1]}</p></details>`).join('')}
   ${D.acts.str?vidCard(k,D):''}
   ${editAct?Object.entries(D.acts).map(([id,min])=>`<div class="mins"><span class="n">${ACTS[id].n}</span><button class="step" data-mm="${id}" aria-label="Less time">−</button><label class="mn"><input type="number" inputmode="numeric" min="5" max="300" data-mi="${id}" value="${min}" aria-label="${ACTS[id].n} minutes"> min</label><button class="step" data-mp="${id}" aria-label="More time">+</button></div>`).join(''):''}
+  ${hasRun(k)?`<div class="mins"><span class="n">🕒 Run time<small class="stx">helps time your meals</small></span><input type="time" id="rtm" value="${runTime(k)}" style="width:auto;min-width:120px"></div>`:''}
   <div class="mins"><span class="n">Steps<small class="stx">not counting your run${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><b>${(stepsOf(k)/1000).toFixed(stepsOf(k)%1000?1:0)}k</b><button class="step" id="sp" aria-label="More steps">+</button></div>
   ${D.steps!=null?'<button class="linkbtn" id="sreset" style="min-height:30px;padding:0">I don\'t know: use my usual</button>':''}
  </div>
@@ -485,7 +496,9 @@ function bind(){
  $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000)},1);save();render()};if($('sreset'))$('sreset').onclick=()=>{setDay(D=>{D.steps=null},1);save();render()};
  $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000)},1);save();render()};
  if($('dreset'))$('dreset').onclick=()=>{const D=S.days[sel];if(D){delete D.acts;delete D.vid;if(D.steps==null)delete S.days[sel]}save();render();toast('Back to the plan.')};
- $('add').onclick=foodSheet;$('pmeal').onclick=()=>planMealsSheet();
+ $('add').onclick=foodSheet;
+ if($('rtm'))$('rtm').onchange=()=>{const v=$('rtm').value;setDay(D=>{D.rt=v||undefined},1);if(v)S.me.rt=v;save();render();toast(v?`Run at ${fmtT(v)}. Meal plans will time food around it.`:'Run time cleared.')};
+ if($('mpask'))$('mpask').onclick=askPlanSheet;$('pmeal').onclick=()=>planMealsSheet();
  if($('mpclr'))$('mpclr').onclick=()=>change(()=>{delete S.mp[sel]},'Meal plan cleared.');
  document.querySelectorAll('[data-ate]').forEach(b=>b.onclick=()=>{const m=b.dataset.ate,L=mpOf(sel),it=L.filter(x=>x.m===m);change(()=>{S.food[sel]=foodOf(sel).concat(it.map(({m,...x})=>x));S.mp[sel]=L.filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Logged ${m.toLowerCase()} 🎉`)});
  document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{const m=b.dataset.skip;change(()=>{S.mp[sel]=mpOf(sel).filter(x=>x.m!==m);if(!S.mp[sel].length)delete S.mp[sel]},`Skipped ${m.toLowerCase()}.`)});
@@ -569,19 +582,46 @@ function bindAdd(){
   closeSheet();change(()=>{S.food[sel]=foodOf(sel).concat(it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{})})))},`Added ${it.length} item${it.length>1?'s':''}.`)}}
 
 /* ---------- plan my meals ---------- */
-function mealCard(k){const L=mpOf(k),groups=MEALS.map(m=>[m,L.map((x,i)=>[x,i]).filter(([x])=>x.m===m)]).filter(([,g])=>g.length);
+function mealCard(k){const L=mpOf(k),groups=mealOrder(k).map(m=>[m,L.map((x,i)=>[x,i]).filter(([x])=>x.m===m)]).filter(([,g])=>g.length);
  return `<div class="card" data-sec="food"><h2>📅 Planned meals<button class="linkbtn danger" id="mpclr">Clear</button></h2>
  <p class="note" style="margin:-4px 0 6px">Not counted until you tap <b>I ate this</b>. Change amounts first if you need to.</p>
- ${groups.map(([m,g])=>{const t=g.reduce((a,[x])=>a+kcal(x)*qty(x),0);return `<div class="mg"><div class="mh"><span class="n"><b>${m}</b><small>${R(t)} cal</small></span><button class="linkbtn" data-skip="${m}">Skip</button><button class="btn ate" data-ate="${m}">✓ I ate this</button></div>
+ <button class="btn ghost" id="mpask" style="margin:4px 0 6px">💬 Ask AI about my plan</button>
+ ${(()=>{const nowH=new Date().getHours()+new Date().getMinutes()/60;window._next=k===TODAY?(groups.find(([m])=>mealHour(k,m)>=nowH-1)||[])[0]:null;return ''})()}
+ ${groups.map(([m,g])=>{const t=g.reduce((a,[x])=>a+kcal(x)*qty(x),0);return `<div class="mg ${window._next===m?'next':''}"><div class="mh"><span class="n"><b>${m}</b>${window._next===m?' <span class="nx">Next</span>':''}<small>${R(t)} cal${m==='Before run'||m==='After run'?(runTime(k)?' · run at '+fmtT(runTime(k)):''):''}</small></span><button class="linkbtn" data-skip="${m}">Skip</button><button class="btn ate" data-ate="${m}">✓ I ate this</button></div>
   ${g.map(([x,i])=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-pqm="${i}" aria-label="Less">−</button><span class="q">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-pqp="${i}" aria-label="More">+</button><button class="x" data-px="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`}).join('')}</div>`}
-function parsePlan(t){const out=[];let cur='Other';const RX=/^\s*(?:[#*\-•]+\s*)?\**\s*(breakfast|lunch|dinner|supper|snacks?|dessert)\s*\**\s*[:\-–]?\s*(.*)$/i;
+function askPlanSheet(){const k=sel,L=mpOf(k),E=eatenOf(k),G=goals(k),now=new Date(),hm=fmtT(`${now.getHours()}:${now.getMinutes()}`);
+ const lines=L.map(x=>`${x.m}: ${x.n}${qty(x)!==1?' ×'+qty(x):''} | ${R(x.p*qty(x))} | ${R(x.c*qty(x))} | ${R(x.f*qty(x))} | ${R(x.fib*qty(x))} | ${R((x.al||0)*qty(x))}`).join('\n');
+ const t=`I'm a runner following a meal plan in my food app${k===TODAY?` and it's ${hm} now`:''}. ${fuelTxt(k)}
+My goals for the day: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre.
+${foodOf(k).length?`I already ate: ${foodOf(k).map(x=>x.n).join(', ')} (${R(kcal(E))} calories, ${R(E.p)} g protein).\n`:''}What's still planned (Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g):
+${lines}
+First, ask me in one short message what changed (for example: I just ran, I'm not hungry, I'm eating out, I have something else). Wait for my answer.
+Then adjust the rest of the day so I still reach my goals (within about 5%), with good run timing. Keep what still works.
+Format every reply with a new plan like this:
+1. A short list of the rest of the day by meal, with amounts and rough times.
+2. At the very end, ONE code block with the whole rest of the day, one line per food, in this exact format:
+Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
+Use these meal names: Breakfast, Before run, After run, Lunch, Snack, Dinner. Start the name of a treat with 🍬.
+3. After the code block, write: "Copy and paste this into your app."
+If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+ openSheet(`<h3>Ask AI about my plan<button class="x" data-close aria-label="Close">✕</button></h3>
+ <p class="note"><b>1.</b> Just ran? Not hungry? Eating out? Tell your AI app. It has your plan, what you ate and the time, and adjusts the rest of your day.</p>
+ <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
+ <p class="note" style="margin-top:14px"><b>2.</b> Tap <b>Copy</b> on the last code block and <b>Paste</b> here. It replaces what's left of your plan.</p>
+ ${pasteBox('After run: Greek yogurt 2% (175 g) | 16 | 7 | 4 | 0 | 0')}<button class="btn" id="mpgo" style="margin-top:8px">Update my plan</button>`);
+ $('pb').onclick=()=>copyText(t,$('cp'),$('fe'));
+ const prev=()=>{const it=parsePlan($('pa').value);$('fe').textContent='';$('pv').innerHTML=it.length?`<p class="note" style="margin:8px 0 0">Found ${[...new Set(it.map(x=>x.m))].map(m=>`<b>${m}</b>`).join(', ')} · ${R(it.reduce((a,x)=>a+kcal(x),0))} cal.</p>`:'';return it};
+ bindPaste(prev);
+ $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No meals found. Paste the code block from your AI app.';return}
+  closeSheet();change(()=>{S.mp=S.mp||{};S.mp[k]=it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m}))},'Plan updated.')}}
+function parsePlan(t){const out=[];let cur='Other';const RX=/^\s*(?:[#*\-•]+\s*)?\**\s*(breakfast|lunch|dinner|supper|snacks?|dessert|before[ -]run|pre[ -]run|after[ -]run|post[ -]run|recovery)\s*\**\s*[:\-–]?\s*(.*)$/i;
  String(t).replace(/```[a-z]*/gi,'').split(/\r?\n/).forEach(line=>{const m=RX.exec(line);let rest=line;
-  if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')||w==='dessert'?'Snack':'Dinner';rest=m[2];if(!rest.trim())return}
+  if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')||w==='dessert'?'Snack':/^(before|pre)/.test(w)?'Before run':/^(after|post|recov)/.test(w)?'After run':'Dinner';rest=m[2];if(!rest.trim())return}
   parseAI(rest).forEach(x=>out.push({...x,m:cur}))});return out}
 function planMealsSheet(wk){if(wk)return planWeekSheet();const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),L=foodOf(sel);
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
  const day=sel===TODAY?'today':sel===addD(TODAY,1)?'tomorrow':parse(sel).toLocaleDateString(undefined,{weekday:'long'});
- const t=`I'm a runner planning my meals for ${day}. ${acts.length?'Exercise: '+acts.join(' and ')+'.':'It is a rest day.'}
+ const t=`I'm a runner planning my meals for ${day}. ${acts.length?'Exercise: '+acts.join(' and ')+'.':'It is a rest day.'}${fuelTxt(sel)?'\n'+fuelTxt(sel):''}
 My goals for the day: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre.
 ${L.length?`I already ate: ${L.map(x=>x.n).join(', ')} (${R(kcal(E))} calories). Plan only the rest: about ${l(G.cal-kcal(E))} calories, ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat, ${l(G.fib-E.fib)} g fibre.\n`:''}Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Any cravings? Which meals should I plan (breakfast, lunch, dinner, snacks)? Then wait for my answer.
 After I answer, plan the meals so the day adds up to my goals as closely as possible (within about 5%).
@@ -591,7 +631,7 @@ Format every reply with a plan like this:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Example:
 Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
-Use these meal names: Breakfast, Lunch, Snack, Dinner. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(sel)?', Before run, After run':''}. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 3. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -614,11 +654,12 @@ function parseWeek(t,start){const out=[];let curD=null;const DX=/^\s*(?:[#*\-•
   if(m){const dow=DAB.findIndex(d=>d.toLowerCase()===m[1].toLowerCase().slice(0,3));for(let i=0;i<7;i++){const d=addD(start,i);if(parse(d).getDay()===dow){curD=d;break}}rest=m[2];if(!rest.trim())return}
   if(!curD)return;parsePlan(rest).forEach(x=>out.push({...x,d:curD}))});return out}
 function planWeekSheet(){const start=sel,days=[...Array(7)].map((_,i)=>addD(start,i));
- const lines=days.map(d=>{const G=goals(d),a=Object.entries(dayOf(d).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} ${m} min`);return `- ${DAB[parse(d).getDay()]} ${short(d)} (${a.length?a.join(' + '):'rest day'}): ${R(G.cal)} cal, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre`});
+ const lines=days.map(d=>{const G=goals(d),a=Object.entries(dayOf(d).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} ${m} min`);return `- ${DAB[parse(d).getDay()]} ${short(d)} (${a.length?a.join(' + '):'rest day'}${hasRun(d)&&runTime(d)?', run at '+fmtT(runTime(d)):''}): ${R(G.cal)} cal, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre`});
  const t=`I'm a runner planning my meals for the 7 days from ${short(days[0])} to ${short(days[6])}. My goals change with my training:
 ${lines.join('\n')}
 Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry? Anything to use up soon? Foods you don't like? How much cooking do you want to do (batch cooking and leftovers are welcome)? Which meals should I plan? Then wait for my answer.
 After I answer, plan the week so each day adds up to that day's goals as closely as possible (within about 5%). Reuse ingredients and leftovers to keep shopping and cooking simple.
+On run days, time food around the run: a meal with carbs 2–4 hours before (a carb-rich dinner the night before an early run), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". Bigger long-run and hard days need more carbs; easy short runs matter less.
 Format every reply with a plan like this:
 1. A short list by day and meal, with amounts (grams and cups).
 2. A grocery list for the week, grouped by store section.
@@ -626,7 +667,7 @@ Format every reply with a plan like this:
 Day Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Example:
 Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
-Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner, Before run, After run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
 4. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -646,7 +687,7 @@ If we change anything, end EVERY reply with the full updated code block, so the 
 /* ---------- what should I eat ---------- */
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
- const t=`I'm a runner tracking my food. ${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}. ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
+ const t=`I'm a runner tracking my food. ${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}.${hasRun(sel)?` ${runTime(sel)?'My run is at '+fmtT(runTime(sel))+'.':''} Keep run timing in mind: carbs before, protein with carbs within an hour after.`:''} ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
 ${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Before you suggest anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Are you craving anything? Then wait for my answer.
 After I answer, suggest 3 simple meal or snack ideas to fill what's left, using what I have (food that needs to be used up first, plus my staples).
 Format every reply with ideas like this:
