@@ -134,6 +134,7 @@ const KINDS={
  base:{n:'Runner, base training',s:'Building mileage, no race soon',acts:['easy','long','hard','str','hiit'],def:0.15},
  race:{n:'Runner, training for a race',s:'Following a race plan',acts:['easy','hard','long','race','str'],def:0.10},
  other:{n:'Other exercise',s:'Gym, classes, sports, walking',acts:['str','hiit','walk','mob','easy'],def:0.15},
+ str:{n:'Strength training, no running',s:'Lifting, walks and stretching',acts:['str','hiit','walk','mob'],def:0.15},
  none:{n:'No regular exercise',s:'Just everyday moving',acts:['walk','mob','str'],def:0.15}
 };
 const kind=()=>KINDS[S.me.kind]||KINDS.base;
@@ -142,6 +143,7 @@ const WEEKS={
  base:[{long:60},{str:27},{easy:40},{str:27},{easy:40},{},{}], /* also Maintenance: after Base building, until a race plan starts */
  race:[{long:75},{easy:30,str:27},{hard:45},{str:27},{easy:40},{},{easy:30}],
  other:[{},{str:27},{hiit:30},{str:27},{walk:45},{mob:30},{hiit:30}],
+ str:[{},{str:27},{walk:30},{str:27},{walk:30},{str:27},{mob:30}],
  none:[{walk:30},{},{walk:30},{},{walk:30},{},{mob:30}]
 };
 /* training plans. Weeks run Monday to Sunday. Each week: [runs, long run min, other runs min, note].
@@ -163,7 +165,16 @@ function planDay(k){const p=planInfo(k);if(!p)return null;const [runs,long,other
  const acts={long:{long},r1:{easy:other},r2:test?{hard:other}:{easy:other},r3:runs>=4?{easy:other}:{},s1:{str:27},s2:{str:27},rest:{}}[slot]||{};
  return {acts:{...acts},w:p.w,of:p.of,name:p.name,note:test?'5 km test today: run 5 km at a strong, steady effort and note your time.':(slot!=='rest'?note:'')}}
 const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const week=()=>S.week||WEEKS[S.me.kind]||WEEKS.base;
+/* ONE choice: what you're doing now. Base building and Maintenance are dated plans; the others follow a week you can edit. */
+const MODES={
+ base8:{n:'Base building',i:'📈',s:'8 weeks of easy running that slowly gets longer, plus 2 strength days. Then Maintenance.',kind:'base'},
+ maint:{n:'Maintenance running',i:'🔁',s:'Keep your base: 2 × 40 min + a 60 min long run, plus 2 strength days.',kind:'base'},
+ race:{n:'Training for a race',i:'🏁',s:'A sample race week you can edit. Full 5K, 10K and half plans are coming.',kind:'race'},
+ str:{n:'Strength training, no running',i:'💪',s:'3 strength days, plus walks and stretching.',kind:'str'},
+ own:{n:'My own week',i:'✎',s:'You set each day yourself.',kind:null}
+};
+const mode=()=>S.plan&&PLANS[S.plan.id]?S.plan.id:(S.me.mode&&MODES[S.me.mode]?S.me.mode:S.me.kind==='race'?'race':S.me.kind==='str'?'str':'own');
+const week=()=>{const m=mode();return (S.wk&&S.wk[m])||(m==='own'?(S.week||WEEKS[S.me.kind]||WEEKS.base):WEEKS[m==='race'?'race':m==='str'?'str':'base'])};
 /* strength videos (all full-body, Esvaran Fitness, made for adults 40+). Add more here: id from the YouTube link, length in minutes. */
 const VIDEOS=[
  {id:'zfKhVilJ5Co',t:'Full body: dumbbells + bodyweight',min:27},
@@ -485,43 +496,45 @@ function readProfile(p){const ag=+$('ag').value,st=+$('st').value;const ht=p.uni
  if(!(ag>=13&&ag<=100))return 'Enter your age.';if(!(ht>120&&ht<230))return 'Enter your height.';
  return {kind:p.kind||'base',sex:p.sex||'f',age:ag,ht,steps:Math.max(0,Math.min(40000,st||8000)),goal:p.goal||'lose',units:p.units||'lb',kg}}
 function setup(){const p={kind:'base',sex:'f',goal:'lose',units:'lb',steps:10000};
- openSheet(`<h3>Welcome to Boussole</h3><p class="note">A food compass made for runners, and for anyone who moves. Tell Boussole about you and it sets your daily protein, carbs, fat and fibre to match your training. Everything stays on this phone.</p>${kindForm(p)}${profileForm(p)}<div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Start</button>`);
+ openSheet(`<h3>Welcome to Boussole</h3><p class="note">A food compass made for runners, and for anyone who moves. Tell Boussole about you and it sets your daily protein, carbs, fat and fibre to match your training. Everything stays on this phone.</p>${profileForm(p)}<div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Start</button>`);
  ov.onclick=null;bindProfile(p);
- $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}const {kg,...me}=r;S={me,weights:[{d:TODAY,kg}],food:{},days:{},custom:{}};save();closeSheet();render();if(me.kind==='base'||me.kind==='race')planSheet(true);else weekSheet(true)}}
+ $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}const {kg,...me}=r;S={me,weights:[{d:TODAY,kg}],food:{},days:{},custom:{}};save();closeSheet();render();planSheet(true)}}
 const actTxt=a=>Object.keys(a).length?Object.entries(a).map(([id,m])=>`${(ACTS[id]||{n:id}).n} ${m} min`).join(' + '):'Rest';
 function weekSheet(first){const W=week();
  const runs=W.filter(d=>Object.keys(d).some(id=>ACTS[id]&&ACTS[id].run)).length,lifts=W.filter(d=>d.str).length,rests=W.filter(d=>!Object.keys(d).length).length;
  openSheet(`<h3>${first?'Your week':'My week'}<button class="x" data-close aria-label="Close">✕</button></h3>
- <p class="note">${first?`Here's a recommended week for <b>${esc(kind().n.toLowerCase())}</b>. `:''}Each day in Boussole starts from this. Tap a day to change it. You can still change any single day on the main screen.</p>
- <button class="wday plan" id="plo"><b>📈 Plan</b><span>${S.plan?esc(PLANS[S.plan.id].n):'My own week (this one)'}</span><i>›</i></button>
- <p class="note"><b>${runs} run${runs===1?'':'s'} · ${lifts} strength · ${rests} rest</b>${S.plan?' · used only if you switch to My own week':''}</p>
+ <p class="note">${first?`Here's a recommended week for <b>${esc(MODES[mode()].n.toLowerCase())}</b>. `:''}Each day in Boussole starts from this. Tap a day to change it. You can still change any single day on the main screen.</p>
+ <button class="wday plan" id="plo"><b>${MODES[mode()].i} Now</b><span>${esc(MODES[mode()].n)}</span><i>›</i></button>
+ <p class="note"><b>${runs} run${runs===1?'':'s'} · ${lifts} strength · ${rests} rest</b></p>
  ${W.map((d,i)=>`<button class="wday" data-wd="${i}"><b>${DOW[i]}</b><span>${actTxt(d)}</span><i>›</i></button>`).join('')}
  <button class="btn" data-close style="margin-top:12px">${first?'Looks good':'Done'}</button>
- ${S.week?'<button class="btn ghost" id="wreset" style="margin-top:8px">Back to the recommended week</button>':''}`);
+ ${(S.wk&&S.wk[mode()])||(mode()==='own'&&S.week)?'<button class="btn ghost" id="wreset" style="margin-top:8px">Back to the recommended week</button>':''}`);
  sh.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>weekDaySheet(+b.dataset.wd,first));if($('plo'))$('plo').onclick=()=>planSheet(first);
- if($('wreset'))$('wreset').onclick=()=>{delete S.week;save();render();weekSheet(first);toast('Back to the recommended week.')};
+ if($('wreset'))$('wreset').onclick=()=>{if(S.wk)delete S.wk[mode()];if(mode()==='own')delete S.week;save();render();weekSheet(first);toast('Back to the recommended week.')};
  sh.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>render()))}
 const EMO={long:'🏃',easy:'🏃',hard:'⚡',race:'🏁',str:'💪',hiit:'🔥',walk:'🚶',mob:'🧘'};
 const ORDER=[1,2,3,4,5,6,0];
 function planCard(k){const mon=monday(k),p=planInfo(k),days=ORDER.map(i=>addD(mon,(i+6)%7));
- const title=p?`${esc(p.name)}${p.of?` · Week ${p.w} of ${p.of}`:''}`:(S.plan&&daysBetween(S.plan.start,k)<0?`${esc(PLANS[S.plan.id].n)} · starts ${short(S.plan.start)}`:'My own week');
- const sub=p?`${p.row[0]} runs · long run ${p.row[1]} min · 2 strength${p.row[3]&&p.row[3]!=='5 km test'?' · '+p.row[3]:''}${p.row[3]==='5 km test'?' · 5 km test week':''}`:'You set each day in My week.';
- return `<div class="card"><h2><span>📈 ${title}</span><button class="linkbtn" id="pchg">Change</button></h2><p class="note" style="margin:-4px 0 10px">${short(mon)} – ${short(addD(mon,6))} · ${sub}</p>
+ const M=MODES[mode()],title=p?`${p.after||p.name==='Maintenance'?'🔁 Maintenance running':M.i+' '+esc(p.name)}${p.of?` · Week ${p.w} of ${p.of}`:''}`:(S.plan&&daysBetween(S.plan.start,k)<0?`${M.i} ${esc(M.n)} · starts ${short(S.plan.start)}`:`${M.i} ${esc(M.n)}`);
+ const W=week(),wr=W.filter(d=>Object.keys(d).some(id=>ACTS[id]&&ACTS[id].run)).length,ws=W.filter(d=>d.str).length;
+ const sub=p?`${p.row[0]} runs · long run ${p.row[1]} min · 2 strength${p.row[3]&&p.row[3]!=='5 km test'?' · '+p.row[3]:''}${p.row[3]==='5 km test'?' · 5 km test week':''}`:`${wr?wr+' run'+(wr>1?'s':'')+' · ':''}${ws} strength · tap a day to open it`;
+ return `<div class="card"><h2><span>${title}</span><button class="linkbtn" id="pchg">Change</button></h2><p class="note" style="margin:-4px 0 10px">${short(mon)} – ${short(addD(mon,6))} · ${sub}</p>
  <div class="wk7">${days.map(d=>{const a=dayOf(d).acts,ids=Object.keys(a);return `<button data-pgo="${d}" class="${d===k?'sel':''} ${d===TODAY?'today':''}" aria-label="${dayLabel(d)}: ${ids.length?ids.map(id=>ACTS[id]?ACTS[id].n:id).join(' and '):'rest'}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><span>${ids.length?ids.map(id=>EMO[id]||'•').join(''):'😴'}</span><em>${ids.length?ids.reduce((t,id)=>t+a[id],0)+"'":''}</em></button>`}).join('')}</div></div>`}
-function planSheet(first){const on=S.plan&&PLANS[S.plan.id]?S.plan.id:'own',thisMon=monday(TODAY);
+function planSheet(first){const on=mode(),thisMon=monday(TODAY);
  const cur=S.plan?Math.floor(daysBetween(S.plan.start,TODAY)/7):-1,P=PLANS[on];
- const opts=[['base8','Base building','8 weeks, then Maintenance'],['maint','Maintenance','2 × 40 min + 60 min long run, every week'],['own','My own week','You set each day yourself']];
- openSheet(`<h3>${first?'Pick your plan':'Your plan'}<button class="x" data-close aria-label="Close">✕</button></h3>
- ${opts.map(([id,n,d])=>`<button class="opt ${on===id?'on':''}" data-pp="${id}"><b>${n}</b><small>${d}</small></button>`).join('')}
+ openSheet(`<h3>What are you doing now?<button class="x" data-close aria-label="Close">✕</button></h3>
+ <p class="note">${first?'Pick what fits you today. ':''}Your daily food goals follow this. You can change it any time with <b>Change</b> on the home screen.</p>
+ ${Object.entries(MODES).map(([id,x])=>`<button class="opt ${on===id?'on':''}" data-pp="${id}"><b>${x.i} ${x.n}</b><small>${x.s}</small></button>`).join('')}
  ${on==='base8'?`<span class="lab">Which week are you in?</span><div class="mins" style="border:none;margin:0"><button class="step" id="wkm" aria-label="Earlier week">−</button><b class="n" style="text-align:center">${cur<0?'Starts '+short(S.plan.start):cur>=P.weeks.length?'Done: Maintenance':'Week '+(cur+1)+' of '+P.weeks.length}</b><button class="step" id="wkp" aria-label="Later week">+</button></div>`:''}
- ${on!=='own'?`<button class="btn ghost" id="pmove" style="margin-top:12px">↔ Move days</button><p class="note" style="margin:6px 2px 0">Long run on Saturday? Strength on Tuesday? Swap any two days.</p>`:`<button class="btn ghost" id="pown" style="margin-top:12px">✎ Edit my week</button>`}
+ ${S.plan&&PLANS[on]?`<button class="btn ghost" id="pmove" style="margin-top:12px">↔ Move days</button><p class="note" style="margin:6px 2px 0">Long run on Saturday? Strength on Tuesday? Swap any two days.</p>`:`<button class="btn ghost" id="pown" style="margin-top:12px">✎ Edit this week</button><p class="note" style="margin:6px 2px 0">Change what you do on each day of the week.</p>`}
  ${on==='base8'?`<span class="lab">The whole plan</span><div class="ptab"><div class="pr ph"><span>Week of</span><span>Runs</span><span>Long run</span><span>Other runs</span></div>
  ${P.weeks.map(([r,l,o,n],i)=>`<div class="pr ${i===cur?'cur':''}"><span>${short(addD(S.plan.start,i*7))}${i===cur?' ← now':''}${n?`<small>${n}</small>`:''}</span><span>${r}</span><span>${l} min</span><span>${r-1} × ${o} min</span></div>`).join('')}
  <div class="pr ${cur>=P.weeks.length?'cur':''}"><span>${short(addD(S.plan.start,P.weeks.length*7))} on<small>Maintenance</small></span><span>3</span><span>60 min</span><span>2 × 40 min</span></div></div>
  <p class="note">Plus 2 strength days every week. Keep every run easy: you should be able to talk.</p>`:''}
  <button class="btn" data-close style="margin-top:12px">Done</button>`);
  sh.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const id=b.dataset.pp;if(id===on)return;
-  if(id==='own')delete S.plan;else S.plan={id,start:thisMon,layout:S.plan&&S.plan.layout};if(S.plan&&!S.plan.layout)delete S.plan.layout;save();render();planSheet(first);toast(id==='own'?'Following My own week.':`${PLANS[id].n} starts this week.`)});
+  if(PLANS[id]){S.plan={id,start:thisMon,layout:S.plan&&S.plan.layout};if(!S.plan.layout)delete S.plan.layout;delete S.me.mode}else{delete S.plan;S.me.mode=id}
+  if(MODES[id].kind)S.me.kind=MODES[id].kind;save();render();planSheet(first);toast(PLANS[id]?`${MODES[id].n} starts this week.`:`Now: ${MODES[id].n}.`)});
  const shift=d=>{S.plan.start=addD(S.plan.start,d);save();render();planSheet(first)};
  if($('wkm'))$('wkm').onclick=()=>{if(cur>0)shift(7)};if($('wkp'))$('wkp').onclick=()=>{if(cur<P.weeks.length)shift(-7)};
  if($('pmove'))$('pmove').onclick=()=>moveSheet(first);if($('pown'))$('pown').onclick=()=>weekSheet(first);
@@ -543,10 +556,10 @@ function weekDaySheet(i,first){const W=week().map(d=>({...d})),d=W[i];
   sh.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const id=b.dataset.wa;if(id==='rest'){for(const k in d)delete d[k]}else if(d[id])delete d[id];else{d[id]=id==='str'?27:ACTS[id].min;if(ACTS[id].run)for(const r in d)if(r!==id&&ACTS[r]&&ACTS[r].run)delete d[r]}draw()});
   sh.querySelectorAll('[data-wm],[data-wp]').forEach(b=>b.onclick=()=>{const id=b.dataset.wm||b.dataset.wp;d[id]=Math.max(10,Math.min(300,d[id]+(b.dataset.wp?5:-5)));draw()});
   $('wback').onclick=()=>weekSheet(first);
-  $('wsave').onclick=()=>{S.week=W;save();weekSheet(first)}};
+  $('wsave').onclick=()=>{S.wk=S.wk||{};S.wk[mode()]=W;save();weekSheet(first)}};
  draw()}
 function settings(){const p={...S.me,noWt:true};
- openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>${kindForm(p)}${profileForm(p)}<button class="btn ghost" id="wkset" style="margin-top:12px">📅 My week</button><p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
+ openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3><button class="wday plan" id="smode"><b>${MODES[mode()].i} Now</b><span>${esc(MODES[mode()].n)}</span><i>›</i></button>${profileForm(p)}<button class="btn ghost" id="wkset" style="margin-top:12px">📅 My week</button><p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
  <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere. Save a backup now and then, and before you clear Safari's history or change phones.</p>
  <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
  <button class="btn ghost" id="rs" style="margin-top:10px">Restore from a backup</button>
@@ -554,7 +567,7 @@ function settings(){const p={...S.me,noWt:true};
  <div style="height:10px"></div><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
  bindProfile(p);
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me={...S.me,...r};save();closeSheet();render();toast('Saved.')};
- $('wkset').onclick=()=>weekSheet();$('bk').onclick=backup;$('xl').onclick=exportXlsx;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
+ $('wkset').onclick=()=>weekSheet();$('smode').onclick=()=>planSheet();$('bk').onclick=backup;$('xl').onclick=exportXlsx;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
  let armed=false;$('er').onclick=()=>{if(!armed){armed=true;$('er').textContent='Tap again to erase everything';return}try{localStorage.removeItem(K)}catch(e){}S=null;closeSheet();render()}}
 
 /* ---------- backup & restore: a small file you keep; nothing is uploaded ---------- */
