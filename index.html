@@ -97,6 +97,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .rwarn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
 h2>.linkbtn{margin-left:auto}
+.plab{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .mini{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;min-width:36px;min-height:32px;font-size:18px;line-height:1;cursor:pointer;margin-left:4px;flex:none}
 h2 .mini{order:9}.card.min{padding-bottom:6px}.card.min>:not(h2){display:none}.card.min h2>:not(.mini):not(span){display:none}.card.min h2{margin-bottom:6px}
 .sess{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}.sess i{color:var(--muted)}
@@ -617,7 +618,7 @@ function planCard(k){const mon=monday(k),p=planInfo(k),days=ORDER.map(i=>addD(mo
  const W=week(),wr=W.filter(d=>Object.keys(d).some(id=>ACTS[id]&&ACTS[id].run)).length,ws=W.filter(d=>d.str).length;
  const RM=raceMap(),later=RM&&!rd&&k<RM.start?` · then your ${esc(S.race.name)} plan from ${short(RM.start)}`:'';
  const sub=rd?`${days.filter(d=>(RM.m[d]||[]).some(x=>RTYPE[x.t]&&x.t!=='cross')).length} runs · ${Math.max(0,daysBetween(TODAY,RM.end))} days to the race`:(p?`${p.row[0]} runs · long run ${p.row[1]} min · 2 strength${p.row[3]&&p.row[3]!=='5 km test'?' · '+p.row[3]:''}${p.row[3]==='5 km test'?' · 5 km test week':''}`:`${wr?wr+' run'+(wr>1?'s':'')+' · ':''}${ws} strength · tap a day to open it`)+later;
- return `<div class="card" data-sec="plan"><h2><span>${title}</span><button class="linkbtn" id="pchg">Change</button></h2><p class="note" style="margin:-4px 0 10px">${short(mon)} – ${short(addD(mon,6))} · ${sub}</p>
+ return `<div class="card" data-sec="plan"><h2><span><small class="plab">Your current plan</small>${title}</span><button class="linkbtn" id="pchg">Change plan</button></h2><p class="note" style="margin:-4px 0 10px">${short(mon)} – ${short(addD(mon,6))} · ${sub}</p>
  <div class="wk7">${days.map(d=>{const a=dayOf(d).acts,ids=Object.keys(a);return `<button data-pgo="${d}" class="${d===k?'sel':''} ${d===TODAY?'today':''}" aria-label="${dayLabel(d)}: ${ids.length?ids.map(id=>ACTS[id]?ACTS[id].n:id).join(' and '):'rest'}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><span>${ids.length?ids.map(id=>EMO[id]||'•').join(''):'😴'}</span><em>${ids.length?ids.reduce((t,id)=>t+a[id],0)+"'":''}</em></button>`}).join('')}</div></div>`}
 function planSheet(first){const on=mode(),thisMon=monday(TODAY);
  const cur=S.plan?Math.floor(daysBetween(S.plan.start,TODAY)/7):-1,P=PLANS[on];
