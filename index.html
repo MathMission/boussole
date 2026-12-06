@@ -131,6 +131,7 @@ try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S){ /* bring over food and profile from the earlier Base Builder version, if any */
  try{const o=JSON.parse(localStorage.getItem('baseBuilder.v4'));if(o&&o.me&&o.me.wt){S={me:{sex:o.me.sex||'f',age:o.me.age,ht:o.me.ht,steps:o.me.steps||12000,goal:(o.me.def||0)>0?'lose':'keep',units:'lb',kind:'base'},weights:[{d:TODAY,kg:o.me.wt}],food:o.food||{},days:{},custom:{}}}}catch(e){}
 }
+if(S&&!S.fix1){for(const k in S.days)if(k>=TODAY){delete S.days[k].acts;delete S.days[k].vid}S.fix1=1}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* ---------- activities ---------- */
@@ -240,7 +241,11 @@ function raceMap(){if(!S.race||!RLIB[S.race.plan])return null;const key=JSON.str
 function raceDay(k){const M=raceMap();if(!M||k<M.start||k>M.end)return null;const L=(M.m[k]||[]).filter(x=>x.id),acts={};L.forEach(x=>{acts[x.id]=(acts[x.id]||0)+x.min});
  const w=Math.floor(daysBetween(M.start,k)/7)+1,main=(M.m[k]||[]).find(x=>x.t!=='str'&&x.t!=='rest');
  return {acts,w,of:M.nb,name:S.race.name,sess:main,left:daysBetween(k,M.end)}}
-function dayOf(k){if(S.days[k])return S.days[k];const rd=raceDay(k);if(rd)return {acts:rd.acts,steps:null,guess:1,plan:1};const p=planDay(k);if(p)return {acts:p.acts,steps:null,guess:1,plan:1};return {acts:{...(week()[parse(k).getDay()]||{})},steps:null,guess:1}}
+/* a day follows the plan unless you changed its sessions; changing only the steps keeps it on the plan */
+function planned(k){const rd=raceDay(k);if(rd)return {acts:rd.acts,plan:1};const p=planDay(k);if(p)return {acts:p.acts,plan:1};return {acts:{...(week()[parse(k).getDay()]||{})}}}
+function dayOf(k){const o=S.days[k];if(o&&o.acts)return o;const p=planned(k);return {...p,acts:{...p.acts},steps:o?o.steps??null:null,vid:o?o.vid:undefined,guess:1}}
+/* when the plan changes, days from today on follow the new plan (steps you set are kept) */
+function clearFuture(){for(const k in S.days)if(k>=TODAY){delete S.days[k].acts;delete S.days[k].vid;if(S.days[k].steps==null)delete S.days[k]}}
 const isRest=k=>!Object.keys(dayOf(k).acts).length;
 
 /* ---------- the numbers ---------- */
@@ -320,8 +325,8 @@ function render(){
  <div class="card" data-sec="exercise"><h2>${k===TODAY?"Today's plan":esc(dayLabel(k))+"'s plan"}<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
   ${editAct?`<div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>`:''}
   ${!Object.keys(D.acts).length&&!raceDay(k)?'<div class="sess"><b>😴 Rest day</b><br>Rest, stretch or go for a walk. Recovery is part of training.</div>':''}
-  ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'':'Changed for this day.'}</p>`}return ''})()}
-  ${raceDay(k)?'':(()=>{const p=planDay(k);return p?`<p class="note" style="margin:8px 0 0">${p.note?'<b>'+esc(p.note)+'</b><br>':''}${D.guess?'':'Changed for this day.'}</p>`:`<p class="note" style="margin:8px 0 0">${D.guess?'':''}<button class="linkbtn" id="wk" style="min-height:0;padding:0">My week ✎</button></p>`})()}
+  ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`}return ''})()}
+  ${raceDay(k)?'':(()=>{const p=planDay(k);return p?`<p class="note" style="margin:8px 0 0">${p.note?'<b>'+esc(p.note)+'</b><br>':''}${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`:`<p class="note" style="margin:8px 0 0">${D.guess?'':''}<button class="linkbtn" id="wk" style="min-height:0;padding:0">My week ✎</button></p>`})()}
   ${raceDay(k)||(planDay(k)||{}).note?.startsWith('5 km test')?'':Object.entries(D.acts).filter(([id])=>RUNHOW[id]).map(([id,m])=>{const x=RUNHOW[id](m);return `<div class="sess"><b>${esc(x.title)}</b><br>${esc(x.det)}<br><i>${esc(x.tip)}</i></div>`}).join('')}
   ${raceDay(k)?'':Object.keys(D.acts).filter(id=>HOW[id]).map(id=>`<details class="how"${Object.keys(D.acts).length===1?' open':''}><summary>${HOW[id][0]}: how to do it</summary><p>${HOW[id][1]}</p></details>`).join('')}
   ${D.acts.str?vidCard(k,D):''}
@@ -442,7 +447,7 @@ function vidCard(k,D){const v=vidOf(k,D);
  return `<div class="vid">${playing===k?`<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0" title="${esc(v.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<button class="vthumb" id="vplay" aria-label="Play ${esc(v.t)}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy"><span>▶</span></button>`}
  <div class="vrow"><span class="n"><b>${esc(v.t)}</b><small>${v.min} min · video ${n+1} of ${VIDEOS.length}</small></span><a class="linkbtn" href="https://youtu.be/${v.id}" target="_blank" rel="noopener">YouTube ↗</a></div>
  <div class="vrow"><button class="linkbtn" id="vnext">Another video ↻</button><button class="linkbtn" id="vown">My own workout</button></div></div>`}
-function setDay(fn){const g=dayOf(sel),D=S.days[sel]||{acts:{...g.acts},steps:null};S.days[sel]=D;fn(D)}
+function setDay(fn,stepsOnly){const g=dayOf(sel),D=S.days[sel]||(S.days[sel]={steps:null});if(!stepsOnly&&!D.acts)D.acts={...g.acts};fn(D)}
 function bind(){
  $('menu').onclick=settings;if($('actedit'))$('actedit').onclick=()=>{editAct=!editAct;render()};if($('wk'))$('wk').onclick=()=>weekSheet();if($('pchg'))$('pchg').onclick=()=>planSheet();document.querySelectorAll('[data-pgo]').forEach(b=>b.onclick=()=>{sel=b.dataset.pgo;render()});
  if($('vplay'))$('vplay').onclick=()=>{playing=sel;render()};
@@ -456,8 +461,9 @@ function bind(){
   const c1=R(goals(sel).cal);if(c1!==c0&&goals(sel).own!=='day')toast(`Calorie goal ${c1>c0?'up':'down'} ${Math.abs(c1-c0)} to ${c1.toLocaleString()}.`)});
  document.querySelectorAll('[data-mm],[data-mp]').forEach(b=>b.onclick=()=>{const id=b.dataset.mm||b.dataset.mp,up=!!b.dataset.mp;setDay(D=>{D.acts[id]=Math.max(10,Math.min(300,D.acts[id]+(up?15:-15)))});save();render()});
  document.querySelectorAll('[data-mi]').forEach(inp=>{inp.onfocus=()=>inp.select();inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};inp.onchange=()=>{const id=inp.dataset.mi,v=parseInt(inp.value,10);if(!v){render();return}const c0=R(goals(sel).cal);setDay(D=>{D.acts[id]=Math.max(5,Math.min(300,v))});save();render();const c1=R(goals(sel).cal);if(c1!==c0&&goals(sel).own!=='day')toast(`Calorie goal ${c1>c0?'up':'down'} ${Math.abs(c1-c0)} to ${c1.toLocaleString()}.`)}});
- $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000)});save();render()};if($('sreset'))$('sreset').onclick=()=>{setDay(D=>{D.steps=null});save();render()};
- $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000)});save();render()};
+ $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000)},1);save();render()};if($('sreset'))$('sreset').onclick=()=>{setDay(D=>{D.steps=null},1);save();render()};
+ $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000)},1);save();render()};
+ if($('dreset'))$('dreset').onclick=()=>{const D=S.days[sel];if(D){delete D.acts;delete D.vid;if(D.steps==null)delete S.days[sel]}save();render();toast('Back to the plan.')};
  $('add').onclick=foodSheet;
  document.querySelectorAll('[data-meal]').forEach(b=>b.onclick=()=>{const m=S.meals[+b.dataset.meal];change(()=>{S.food[sel]=foodOf(sel).concat(m.items.map(x=>({...x})))},`Added ${m.n} (${m.items.length} item${m.items.length>1?'s':''}).`)});
  if($('smeal'))$('smeal').onclick=saveMealSheet;if($('mmeal'))$('mmeal').onclick=mealsSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;if($('gset'))$('gset').onclick=weightSheet;if($('wtog'))$('wtog').onclick=()=>{S.me.wChart=S.me.wChart===false;save();render()};
@@ -632,11 +638,11 @@ function planSheet(first){const on=mode(),thisMon=monday(TODAY);
  <div class="pr ${cur>=P.weeks.length?'cur':''}"><span>${short(addD(S.plan.start,P.weeks.length*7))} on<small>Maintenance</small></span><span>3</span><span>60 min</span><span>2 × 40 min</span></div></div>
  <p class="note">Plus 2 strength days every week. Keep every run easy: you should be able to talk.</p>`:''}
  <button class="btn" data-close style="margin-top:12px">Done</button>`);
- if($('rxq'))$('rxq').onclick=()=>{delete S.race;save();render();planSheet(first);toast('Race plan removed.')};
+ if($('rxq'))$('rxq').onclick=()=>{delete S.race;clearFuture();save();render();planSheet(first);toast('Race plan removed.')};
  sh.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const id=b.dataset.pp;if(id==='race'){raceSheet(first);return}if(id===on)return;if(id==='str')delete S.race;
   if(PLANS[id]){S.plan={id,start:thisMon,layout:S.plan&&S.plan.layout};if(!S.plan.layout)delete S.plan.layout;delete S.me.mode}else{delete S.plan;S.me.mode=id}
-  if(MODES[id].kind)S.me.kind=MODES[id].kind;save();render();planSheet(first);toast(PLANS[id]?`${MODES[id].n} starts this week.`:`Now: ${MODES[id].n}.`)});
- const shift=d=>{S.plan.start=addD(S.plan.start,d);save();render();planSheet(first)};
+  if(MODES[id].kind)S.me.kind=MODES[id].kind;clearFuture();save();render();planSheet(first);toast(PLANS[id]?`${MODES[id].n} starts this week.`:`Now: ${MODES[id].n}.`)});
+ const shift=d=>{S.plan.start=addD(S.plan.start,d);clearFuture();save();render();planSheet(first)};
  if($('wkm'))$('wkm').onclick=()=>{if(cur>0)shift(7)};if($('wkp'))$('wkp').onclick=()=>{if(cur<P.weeks.length)shift(-7)};
  if($('pmove'))$('pmove').onclick=()=>moveSheet(first);if($('pown'))$('pown').onclick=()=>weekSheet(first);
  sh.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>render()))}
@@ -661,8 +667,8 @@ function raceSheet(first,st){const R0=S.race||{};st=st||{plan:R0.plan,date:R0.da
   S.race={plan:st.plan,date:d,dist,custom:nm,name:nm||DNAME[dist]};
   const st2=addD(monday(d),-(RLIB[st.plan].nb-1)*7);
   if(!S.plan&&daysBetween(thisMon,st2)>=7){S.plan={id:daysBetween(thisMon,st2)>=56?'base8':'maint',start:thisMon};delete S.me.mode}
-  S.me.kind='race';save();render();planSheet(first);toast('Race plan saved.')};
- if($('rdel'))$('rdel').onclick=()=>{delete S.race;save();render();planSheet(first);toast('Race plan removed.')}}
+  S.me.kind='race';clearFuture();save();render();planSheet(first);toast('Race plan saved.')};
+ if($('rdel'))$('rdel').onclick=()=>{delete S.race;clearFuture();save();render();planSheet(first);toast('Race plan removed.')}}
 /* the whole race plan, week by week, as it will fall on the calendar */
 function planWeeks(id,date){const P=RLIB[id],rmon=monday(date),thisMon=monday(TODAY),W=[];
  P.s.forEach(x=>{let d=addD(rmon,-x[1]*7+x[2]);if(x[3]==='race')d=date;else if(x[1]===0&&d>=date)d=addD(date,-1);(W[x[0]-1]=W[x[0]-1]||{n:x[0],mon:addD(rmon,-x[1]*7),label:x[7],s:[]}).s.push([d,x[4]])});
