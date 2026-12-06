@@ -416,10 +416,24 @@ function setup(){const p={kind:'base',sex:'f',goal:'lose',units:'lb',steps:10000
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}const {kg,...me}=r;S={me,weights:[{d:TODAY,kg}],food:{},days:{},custom:{}};save();closeSheet();render()}}
 function settings(){const p={...S.me,noWt:true};
  openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>${kindForm(p)}${profileForm(p)}<p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
- <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere.</p><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
+ <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere. Save a backup now and then, and before you clear Safari's history or change phones.</p>
+ <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
+ <button class="btn ghost" id="rs" style="margin-top:10px">Restore from a backup</button><input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none"><div class="err" id="be"></div>
+ <div style="height:10px"></div><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
  bindProfile(p);
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me={...S.me,...r};save();closeSheet();render();toast('Saved.')};
+ $('bk').onclick=backup;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
  let armed=false;$('er').onclick=()=>{if(!armed){armed=true;$('er').textContent='Tap again to erase everything';return}try{localStorage.removeItem(K)}catch(e){}S=null;closeSheet();render()}}
+
+/* ---------- backup & restore: a small file you keep; nothing is uploaded ---------- */
+async function backup(){S.lastBackup=TODAY;save();const data=JSON.stringify({app:'Boussole',v:1,saved:new Date().toISOString(),data:S});
+ const name='boussole-backup-'+TODAY+'.json',file=new File([data],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Boussole backup'});toast('Backup ready. Keep it somewhere safe.');settings();return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup saved: '+name);settings()}
+function restore(f){const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result),d=o&&o.data?o.data:o;if(!d||!d.me||!Array.isArray(d.weights))throw 0;
+  undoSnap=JSON.stringify(S);S=d;S.food=S.food||{};S.days=S.days||{};S.custom=S.custom||{};save();closeSheet();sel=TODAY;render();toast('Backup restored.',true)}catch(e){$('be').textContent="That file isn't a Boussole backup."}};rd.readAsText(f)}
+/* ask the browser to keep Boussole's data even when space is low */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
 render();
 
