@@ -671,7 +671,7 @@ Format every reply with a new plan like this:
 1. A short list of the rest of the day by meal, with amounts and rough times.
 2. At the very end, ONE code block with the whole rest of the day, one line per food, in this exact format:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
-Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, After run':''}. Start the name of a treat with 🍬.
+Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, After run':''}. Start the name of a treat with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)".
 3. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Ask AI about my plan<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -694,7 +694,7 @@ My goals: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)
 First, briefly tell me where I'm over or under and which foods cause it. Then ask me what I'd like to change, and wait for my answer.
 When we change things, keep realistic portions, and end EVERY reply with ONE code block with the whole day, one line per food, in this exact format:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
-Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, After run':''}. Start the name of a treat with 🍬. After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
+Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, After run':''}. Start the name of a treat with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)". After the code block, write: "Copy and paste this into your app."${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Ask AI about this day<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note"><b>1.</b> Your AI app sees everything logged and your goals. It explains where you're over or under, then helps you change things.</p>
  <div class="prompt" id="pb"><button class="qc" id="cp">Copy</button>${esc(t)}</div>${aiBtns(t)}
@@ -718,12 +718,12 @@ ${L.length?`I already ate: ${L.map(x=>x.n).join(', ')} (${R(kcal(E))} calories).
 After I answer, plan the meals so the day adds up to my goals as closely as possible (within about 5%).
 ${portionTxt(sel)}
 Format every reply with a plan like this:
-1. A normal list by meal, with each food's amount (grams and cups) and each meal's calories.
+1. A normal list by meal, with each food's amount as an easy measure (cups, spoons, pieces) and in grams and each meal's calories.
 2. At the very end, ONE code block with every food, one line per food, starting with the meal name, numbers only, in this exact format:
 Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Example:
 Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
-Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(sel)?', Before run, After run':''}. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(sel)?', Before run, After run':''}. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)".
 3. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -754,13 +754,13 @@ After I answer, plan the week so each day adds up to that day's goals as closely
 ${portionWeek}
 On run days, time food around the run: a meal with carbs 2–4 hours before (a carb-rich dinner the night before an early run), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". Bigger long-run and hard days need more carbs; easy short runs matter less.
 Format every reply with a plan like this:
-1. A short list by day and meal, with amounts (grams and cups).
+1. A short list by day and meal, with amounts as an easy measure (cups, spoons, pieces) and in grams.
 2. A grocery list for the week, grouped by store section.
 3. At the very end, ONE code block with every food, one line per food, starting with the day and the meal, numbers only, in this exact format:
 Day Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Example:
 Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
-Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner. Use Before run and After run only on days with a run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬.
+Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner. Use Before run and After run only on days with a run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)".
 4. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -787,7 +787,7 @@ Format every reply with ideas like this:
 1. First, a normal list: each meal with its foods and amounts (grams and cups). Keep it short.
 2. Then, at the very end, ONE code block with every food of the meal I'm most likely to eat (or the one I pick), one line per food, numbers only, in this exact format:
 Food | protein g | carbs g | fat g | fibre g | alcohol g
-Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat (sweets, dessert, chips) with 🍬.
+Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat (sweets, dessert, chips) with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)".
 3. After the code block, write: "Copy and paste this into your app."
 If we go back and forth to change the meal, end EVERY reply with the updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>What should I eat?<button class="x" data-close aria-label="Close">✕</button></h3>
