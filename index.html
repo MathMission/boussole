@@ -92,6 +92,8 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 [data-hide~="progress"] [data-sec="progress"],[data-hide~="plan"] [data-sec="plan"],[data-hide~="exercise"] [data-sec="exercise"],[data-hide~="food"] [data-sec="food"],[data-hide~="weight"] [data-sec="weight"]{display:none}
 .how{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.45}.how summary{cursor:pointer;font-weight:700;min-height:28px;display:flex;align-items:center}.how p{margin:6px 0 2px}
 .stx{display:block;font-size:12px;color:var(--muted)}
+.rrow{display:flex;align-items:center;gap:8px;padding:0}.rrow .rmain{flex:1;text-align:left;background:none;border:none;color:inherit;padding:10px 14px;cursor:pointer;font:inherit;min-height:48px}.rrow .rmain small{display:block;color:var(--muted);font-size:13px}
+.rx{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-weight:700;font-size:13px;min-height:36px;padding:0 10px;margin-right:10px;cursor:pointer;flex:none;font-family:inherit}
 .warn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
 .mini{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;min-width:36px;min-height:32px;font-size:18px;line-height:1;cursor:pointer;margin-left:4px;flex:none}
@@ -619,7 +621,7 @@ function planSheet(first){const on=mode(),thisMon=monday(TODAY);
  const cur=S.plan?Math.floor(daysBetween(S.plan.start,TODAY)/7):-1,P=PLANS[on];
  openSheet(`<h3>What are you doing now?<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note">${first?'Pick what fits you today. ':''}Your daily food goals follow this. You can change it any time with <b>Change</b> on the home screen.</p>
- ${Object.entries(MODES).map(([id,x])=>`<button class="opt ${(id==='race'?!!S.race:on===id)?'on':''}" data-pp="${id}"><b>${x.i} ${x.n}</b><small>${id==='race'&&S.race?`${esc(S.race.name)} · ${short(S.race.date)} · plan starts ${short(raceMap().start)}`:x.s}</small></button>`).join('')}
+ ${Object.entries(MODES).map(([id,x])=>id==='race'&&S.race?`<div class="opt on rrow"><button class="rmain" data-pp="race"><b>${x.i} ${x.n}</b><small>${esc(S.race.name)} · ${short(S.race.date)} · ${raceMap().start<=TODAY?'race plan is on now':'takes over from '+short(raceMap().start)}</small></button><button class="rx" id="rxq">✕ Remove</button></div>`:`<button class="opt ${on===id&&!(S.race&&raceMap().start<=TODAY&&PLANS[id])?'on':''}" data-pp="${id}"><b>${x.i} ${x.n}</b><small>${x.s}${S.race&&PLANS[id]&&on===id?(raceMap().start<=TODAY?' · Paused while your race plan is on.':' · Until your race plan starts.'):''}</small></button>`).join('')}
  ${on==='base8'?`<span class="lab">Which week are you in?</span><div class="mins" style="border:none;margin:0"><button class="step" id="wkm" aria-label="Earlier week">−</button><b class="n" style="text-align:center">${cur<0?'Starts '+short(S.plan.start):cur>=P.weeks.length?'Done: Maintenance':'Week '+(cur+1)+' of '+P.weeks.length}</b><button class="step" id="wkp" aria-label="Later week">+</button></div>`:''}
  ${S.plan&&PLANS[on]?`<button class="btn ghost" id="pmove" style="margin-top:12px">↔ Move days</button><p class="note" style="margin:6px 2px 0">Long run on Saturday? Strength on Tuesday? Swap any two days.</p>`:`<button class="btn ghost" id="pown" style="margin-top:12px">✎ Edit this week</button><p class="note" style="margin:6px 2px 0">Change what you do on each day of the week.</p>`}
  ${on==='base8'?`<span class="lab">The whole plan</span><div class="ptab"><div class="pr ph"><span>Week of</span><span>Runs</span><span>Long run</span><span>Other runs</span></div>
@@ -627,6 +629,7 @@ function planSheet(first){const on=mode(),thisMon=monday(TODAY);
  <div class="pr ${cur>=P.weeks.length?'cur':''}"><span>${short(addD(S.plan.start,P.weeks.length*7))} on<small>Maintenance</small></span><span>3</span><span>60 min</span><span>2 × 40 min</span></div></div>
  <p class="note">Plus 2 strength days every week. Keep every run easy: you should be able to talk.</p>`:''}
  <button class="btn" data-close style="margin-top:12px">Done</button>`);
+ if($('rxq'))$('rxq').onclick=()=>{delete S.race;save();render();planSheet(first);toast('Race plan removed.')};
  sh.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const id=b.dataset.pp;if(id==='race'){raceSheet(first);return}if(id===on)return;if(id==='str')delete S.race;
   if(PLANS[id]){S.plan={id,start:thisMon,layout:S.plan&&S.plan.layout};if(!S.plan.layout)delete S.plan.layout;delete S.me.mode}else{delete S.plan;S.me.mode=id}
   if(MODES[id].kind)S.me.kind=MODES[id].kind;save();render();planSheet(first);toast(PLANS[id]?`${MODES[id].n} starts this week.`:`Now: ${MODES[id].n}.`)});
