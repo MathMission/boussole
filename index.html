@@ -68,7 +68,14 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .inst{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,500px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:none;gap:12px;align-items:center;z-index:25;box-shadow:0 6px 24px rgba(0,0,0,.15)}
 .inst.show{display:flex}.inst img{width:44px;height:44px;border-radius:10px}.inst .t{flex:1;font-size:14px}.inst .t b{display:block;font-size:15px}
 .inst .ib{border:none;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:9px 14px;font-weight:700;min-height:40px;cursor:pointer}
-.spark{width:100%;height:48px;display:block;margin-top:8px}
+.wstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.wstats div{background:var(--chip);border-radius:14px;padding:10px 4px}.wstats .cur{background:light-dark(#EAF1FD,#1f2b42);outline:2px solid var(--accent)}
+.wstats small{display:block;color:var(--muted);font-size:12px}.wstats b{font-size:22px;line-height:1.2}
+.strip{padding:12px}.sd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sd button{border:none;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border-radius:12px;cursor:pointer;min-height:52px;font-family:inherit}
+.sd button.sel{background:var(--chip)}.sd small{font-size:12px;color:var(--muted);font-weight:600}
+.sd i{width:22px;height:22px;border-radius:50%;background:var(--track)}.sd i.ok{background:var(--ok)}.sd i.under{background:var(--card);border:3px solid var(--ok)}.sd i.warn{background:var(--warn)}.sd i.bad{background:var(--bad)}
+.wchart{width:100%;height:auto;display:block;margin-top:6px}
 footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-height:1.5}
 </style></head><body>
 <div class="wrap" id="app"></div>
@@ -183,6 +190,7 @@ function render(){
  <div class="top"><span class="brand"><img src="icon-180.png" alt="">Boussole</span><button class="icon" id="menu" aria-label="Settings">☰</button></div>
  <div class="daynav"><button class="nav" id="prev" aria-label="Previous day">‹</button><span style="text-align:center"><b>${dayLabel(k)}</b>${k!==TODAY?'<br><button class="today" id="gotoday">Back to today</button>':''}</span><button class="nav" id="next" aria-label="Next day">›</button></div>
 
+ ${strip(k)}
  <div class="card"><h2>${k===TODAY?'Are you exercising today?':'Exercise this day'}</h2>
   <div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>
   ${D.guess&&Object.keys(D.acts).length?'<p class="note" style="margin:8px 0 0">Same as last week. Tap to change.</p>':''}
@@ -204,50 +212,43 @@ function render(){
  </div>
 
  <div class="card"><h2>Weight<button class="linkbtn" id="wbtn">Update</button></h2>
-  <div class="wt ${due?'due':''}"><span class="n"><b>${wtTxt(last.kg)}</b><br><span class="note">${ago===0?'Updated today':ago===1?'Updated yesterday':'Updated '+ago+' days ago'}${lw.length>1?' · '+trend(lw):''}</span>${due?'<br><b style="font-size:14px">Time for your weekly weigh-in.</b>':''}</span></div>
-  ${lw.length>1?spark(lw):''}
-  <p class="note" style="margin:8px 0 0">Weigh in once a week, same morning each time. Your goals adjust to your new weight.</p>
+  ${weightCard(lw,ago,due)}
  </div>
  <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.</footer>`;
  bind()}
 
-function trend(lw){const d=lw[lw.length-1].kg-lw[0].kg,v=imp()?d*LB:d;return `${v<=0?'−':'+'}${Math.abs(R(v*10)/10)} ${imp()?'lb':'kg'} since ${parse(lw[0].d).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`}
-function spark(lw){const pts=lw.slice(-12),ks=pts.map(x=>x.kg),mn=Math.min(...ks),mx=Math.max(...ks),rg=mx-mn||1,W=300,H=48;
- const xy=pts.map((p,i)=>[pts.length===1?W/2:8+i*(W-16)/(pts.length-1),6+(H-12)*(1-(p.kg-mn)/rg)]);
- return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>${xy.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join('')}</svg>`}
-
-/* ---------- copy my day (plain text with emoji bars, to paste in a calendar or notes) ----------
-   Squares use the same colours as the app: 🟦 still under, 🟩 on goal, 🟨 a little over, 🟥 over. */
-const SQ={'':'🟦',ok:'🟩',warn:'🟨',bad:'🟥'};
-const sqBar=(e,g,lv)=>{const n=g>0?Math.min(10,Math.round(e/g*10)):0;return SQ[lv].repeat(n)+'⬜'.repeat(10-n)};
-/* day score: one symbol per goal (✅ met, ☑️ calories over goal but under maintenance, ❌ missed), then a rank.
-   ⭐ Great = 5/5 with calories ✅ · ✅ Success = 4+/5 with calories ✅ or ☑️ · 〰️ Off day = anything else. Only days with food. */
-function dayScore(k){if(!foodOf(k).length)return null;const G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(k).burn,showM=M-G.cal>=20,r=(e,g)=>g>0?e/g:1;
- const cal=showM?(inK<=G.cal?'✅':inK<=M?'☑️':'❌'):(r(inK,G.cal)<=1.1?'✅':'❌');
- const sy={cal,p:r(E.p,G.p)>=0.9?'✅':'❌',c:r(E.c,G.c)>=0.85&&r(E.c,G.c)<=1.1?'✅':'❌',f:r(E.f,G.f)<=1.1?'✅':'❌',fib:r(E.fib,G.fib)>=0.9?'✅':'❌'};
- const n=Object.values(sy).filter(x=>x!=='❌').length,rank=n===5&&cal==='✅'?'⭐ Great':n>=4&&cal!=='❌'?'✅ Success':'〰️ Off day';
- return {sy,n,rank}}
-function dayText(k){const D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(k).burn,showM=M-G.cal>=20,sc=dayScore(k);
- const ccl=showM?(inK>M?'bad':inK>G.cal?'warn':'ok'):level(inK,G.cal,false);
- const ex=Object.entries(D.acts).map(([id,min])=>`${ACTS[id].n} ${min} min`);
- const st=stepsOf(k),pct=(e,g)=>g>0?R(e/g*100)+'%':'';
- const row=(lab,e,g,lv,u,sym)=>`${sym} ${sqBar(e,g,lv)} ${lab} ${R(e).toLocaleString()}/${R(g).toLocaleString()}${u} · ${pct(e,g)}`;
- return [`${sc.rank} · ${sc.n}/5 · Boussole · ${parse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}`,
-  `🏃 ${ex.length?ex.join(' + '):'Rest day'} · ${(st/1000).toFixed(st%1000?1:0)}k steps`,
-  row('Calories',inK,G.cal,ccl,'',sc.sy.cal),
-  row('Protein',E.p,G.p,level(E.p,G.p,true),' g',sc.sy.p),
-  row('Carbs',E.c,G.c,level(E.c,G.c),' g',sc.sy.c),
-  row('Fat',E.f,G.f,level(E.f,G.f),' g',sc.sy.f),
-  row('Fibre',E.fib,G.fib,level(E.fib,G.fib,true),' g',sc.sy.fib)].join('\n')}
-function daySheet(){const t=dayText(sel);
- openSheet(`<h3>Copy my day<button class="x" data-close aria-label="Close">✕</button></h3>
- <p class="note">Paste it in your calendar or notes.<br>✅ met · ☑️ over goal, under maintenance · ❌ missed<br>⭐ Great: 5/5 · ✅ Success: 4/5 and calories under maintenance</p>
- <div class="prompt" id="pb" style="font-size:14px;max-height:none"><button class="qc" id="cp">Copy</button>${esc(t)}</div><div class="err" id="fe"></div>`);
- $('pb').onclick=()=>copyText(t,$('cp'),$('fe'))}
+const wv=kg=>imp()?kg*LB:kg,u=()=>imp()?'lb':'kg',r1=x=>R(x*10)/10,short=k=>parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+/* last 7 days: green = within 10% of the calorie goal, yellow = a bit over, red = well over, blue outline = under by more than 10%, grey = nothing logged */
+function dayStatus(k){const L=foodOf(k);if(!L.length)return 'none';const r=kcal(eatenOf(k))/goals(k).cal;return r>1.1?'bad':r>1?'warn':r>=0.9?'ok':'under'}
+function strip(k){const days=[];for(let i=6;i>=0;i--)days.push(addD(TODAY,-i));
+ const st=days.map(dayStatus),logged=st.filter(x=>x!=='none').length,good=st.filter(x=>x==='ok'||x==='under').length;
+ let streak=0;for(let i=0;;i++){const d=addD(TODAY,-i),x=dayStatus(d);if(x==='none'){if(i===0)continue;break}if(x==='bad'||x==='warn')break;streak++;if(i>400)break}
+ const first=S.weights.map(w=>w.d).concat(Object.keys(S.food)).sort()[0]||TODAY,dayN=daysBetween(first,TODAY)+1;
+ return `<div class="card strip"><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}"></i></button>`).join('')}</div>
+ <p class="note" style="margin:8px 0 0;text-align:center">Day ${dayN} · <b>${good} of the last 7 days</b> on track${streak>1?` · ${streak}-day streak 🔥`:''}</p></div>`}
+function weightCard(lw,ago,due){const st=lw[0],cur=lw[lw.length-1],gk=S.me.goalKg,show=S.me.wChart!==false;
+ let prog='';
+ if(gk&&Math.abs(st.kg-gk)>0.05){const total=st.kg-gk,done=st.kg-cur.kg,pc=Math.max(0,Math.min(100,done/total*100)),left=cur.kg-gk,lose=total>0;
+  prog=`<div class="bar" style="margin:12px 0 4px;height:12px"><i style="width:${pc.toFixed(1)}%;background:var(--ok)"></i></div>
+  <p class="note" style="margin:0">${(lose?left<=0:left>=0)?'<b style="color:var(--ok)">Goal reached! 🎉</b>':`<b>${r1(Math.abs(wv(done)))} ${u()}</b> ${done*(lose?1:-1)>=0?(lose?'lost':'gained'):(lose?'gained':'lost')} · <b>${r1(Math.abs(wv(left)))} ${u()}</b> to go · ${R(pc)}%`}</p>`}
+ return `<div class="wstats"><div><small>Start</small><b>${r1(wv(st.kg))}</b><small>${short(st.d)}</small></div><div class="cur"><small>Current</small><b>${r1(wv(cur.kg))}</b><small>${ago===0?'today':ago===1?'yesterday':ago+' days ago'}</small></div><div><small>Goal</small><b>${gk?r1(wv(gk)):'—'}</b><small>${gk?u():'<button class="linkbtn" id="gset" style="min-height:0;font-size:12px">Set goal</button>'}</small></div></div>
+ ${prog}${due?'<p class="note" style="margin:8px 0 0;color:var(--warn);font-weight:600">Time for your weekly weigh-in.</p>':''}
+ ${lw.length>1||gk?`<button class="linkbtn" id="wtog" style="margin-top:8px">${show?'Hide graph':'Show graph'}</button>${show?wchart(lw,gk):''}`:'<p class="note" style="margin:8px 0 0">Weigh in once a week, same morning each time. Your graph starts after your second weigh-in.</p>'}`}
+function wchart(lw,gk){const W=340,H=200,l=38,r=10,t=12,b=26,pw=W-l-r,ph=H-t-b;
+ const ys=lw.map(x=>wv(x.kg));if(gk)ys.push(wv(gk));let mn=Math.min(...ys),mx=Math.max(...ys);
+ const span=Math.max(mx-mn,imp()?4:2),mid=(mx+mn)/2;mn=mid-span/2-span*0.1;mx=mid+span/2+span*0.1;
+ const step=[0.5,1,2,5,10,20,50].find(s=>(mx-mn)/s<=5)||100,y0=Math.ceil(mn/step)*step;
+ const t0=parse(lw[0].d).getTime(),t1=Math.max(parse(lw[lw.length-1].d).getTime(),t0+6*864e5);
+ const X=d=>l+(parse(d).getTime()-t0)/(t1-t0)*pw,Y=v=>t+(mx-v)/(mx-mn)*ph;
+ let g='';for(let v=y0;v<=mx;v+=step)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${l-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${r1(v)}</text>`;
+ const n=Math.min(4,Math.max(2,lw.length));let xl='';for(let i=0;i<n;i++){const tt=t0+(t1-t0)*i/(n-1),d=keyOf(new Date(tt)),x=X(d);xl+=`<text x="${x.toFixed(1)}" y="${H-6}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" font-size="11" fill="var(--muted)">${short(d)}</text>`}
+ const pts=lw.map(p=>[X(p.d),Y(wv(p.kg))]);
+ const gl=gk?`<line x1="${l}" x2="${W-r}" y1="${Y(wv(gk)).toFixed(1)}" y2="${Y(wv(gk)).toFixed(1)}" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-r-2}" y="${(Y(wv(gk))-5).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="var(--ok)">Goal ${r1(wv(gk))}</text>`:'';
+ return `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over time, from ${r1(wv(lw[0].kg))} to ${r1(wv(lw[lw.length-1].kg))} ${u()}">${g}${gl}${pts.length>1?`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`:''}${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===pts.length-1?5:3.5}" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/>`).join('')}${xl}</svg>`}
 
 function setDay(fn){const g=dayOf(sel),D=S.days[sel]||{acts:{...g.acts},steps:null};S.days[sel]=D;fn(D)}
 function bind(){
- $('menu').onclick=settings;
+ $('menu').onclick=settings;document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;render()});
  $('prev').onclick=()=>{sel=addD(sel,-1);render()};$('next').onclick=()=>{sel=addD(sel,1);render()};
  if($('gotoday'))$('gotoday').onclick=()=>{sel=TODAY;render()};
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const id=b.dataset.act,c0=R(goals(sel).cal);
@@ -257,7 +258,7 @@ function bind(){
  document.querySelectorAll('[data-mi]').forEach(inp=>{inp.onfocus=()=>inp.select();inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};inp.onchange=()=>{const id=inp.dataset.mi,v=parseInt(inp.value,10);if(!v){render();return}const c0=R(goals(sel).cal);setDay(D=>{D.acts[id]=Math.max(5,Math.min(300,v))});save();render();const c1=R(goals(sel).cal);if(c1!==c0&&goals(sel).own!=='day')toast(`Calorie goal ${c1>c0?'up':'down'} ${Math.abs(c1-c0)} to ${c1.toLocaleString()}.`)}});
  $('sm').onclick=()=>{setDay(D=>{D.steps=Math.max(0,stepsOf(sel)-1000);if(D.steps===S.me.steps)D.steps=null});save();render()};
  $('sp').onclick=()=>{setDay(D=>{D.steps=Math.min(40000,stepsOf(sel)+1000);if(D.steps===S.me.steps)D.steps=null});save();render()};
- $('add').onclick=foodSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;
+ $('add').onclick=foodSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;if($('gset'))$('gset').onclick=weightSheet;if($('wtog'))$('wtog').onclick=()=>{S.me.wChart=S.me.wChart===false;save();render()};
  if($('cday'))$('cday').onclick=daySheet;
  if($('clr'))$('clr').onclick=()=>change(()=>{delete S.food[sel]},'Removed all food for this day.');
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const L=foodOf(sel),x=L[+b.dataset.rm];change(()=>{L.splice(+b.dataset.rm,1);if(!L.length)delete S.food[sel]},`Removed ${x.n}.`)});
@@ -327,15 +328,20 @@ About me (add anything you like): `;
  if($('ga'))$('ga').onclick=()=>{closeSheet();change(()=>{if(src==='all')delete S.custom.all;else delete S.custom[sel]},'Back to automatic goals.')}}
 
 /* ---------- weight ---------- */
-function weightSheet(){const cur=wtOn(TODAY),u=imp()?'lb':'kg';
- openSheet(`<h3>Weekly weigh-in<button class="x" data-close aria-label="Close">✕</button></h3>
+function weightSheet(){const cur=wtOn(TODAY),gk=S.me.goalKg;
+ openSheet(`<h3>Weigh-in<button class="x" data-close aria-label="Close">✕</button></h3>
  <p class="note">Weigh yourself first thing in the morning, once a week. Your daily goals update with your new weight.</p>
- <label for="wv">Today's weight (${u})</label><input id="wv" type="number" inputmode="decimal" step="0.1" value="${R((imp()?cur*LB:cur)*10)/10}">
- <div class="err" id="fe"></div><button class="btn" id="ws" style="margin-top:8px">Save weight</button>
- ${S.weights.length>1?`<h2 style="margin-top:18px">History</h2>${[...S.weights].sort((a,b)=>a.d<b.d?1:-1).slice(0,12).map(w=>`<div class="fitem"><span class="n">${parse(w.d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><b>${wtTxt(w.kg)}</b><button class="x" data-wrm="${w.d}" aria-label="Delete">✕</button></div>`).join('')}`:''}`);
- $('ws').onclick=()=>{let x=parseFloat($('wv').value);if(!x||x<30||x>700){$('fe').textContent='Enter your weight.';return}const kg=imp()?x/LB:x,c0=R(goals(TODAY).cal);
-  S.weights=S.weights.filter(w=>w.d!==TODAY);S.weights.push({d:TODAY,kg});save();closeSheet();render();const c1=R(goals(TODAY).cal);
-  toast(`Saved ${wtTxt(kg)}.`+(c1!==c0&&goals(TODAY).own!=='day'?` Today's calorie goal is now ${c1.toLocaleString()}.`:''))};
+ <div class="row"><div><label for="wv">Weight (${u()})</label><input id="wv" type="number" inputmode="decimal" step="0.1" value="${r1(wv(cur))}"></div><div><label for="wd">Date</label><input id="wd" type="date" value="${TODAY}" max="${TODAY}"></div></div>
+ <div class="err" id="fe"></div><button class="btn" id="ws" style="margin-top:4px">Save weight</button>
+ <h2 style="margin-top:20px">Goal weight</h2>
+ <div class="row"><div><label for="gw">Goal (${u()})</label><input id="gw" type="number" inputmode="decimal" step="0.1" value="${gk?r1(wv(gk)):''}" placeholder="Optional"></div><div style="display:flex;align-items:end"><button class="btn ghost" id="gws" style="margin:0">Save goal</button></div></div>
+ <p class="note">A safe pace is about 0.5 to 1 lb (0.25 to 0.5 kg) a week.</p>
+ ${S.weights.length?`<h2 style="margin-top:18px">History</h2>${[...S.weights].sort((a,b)=>a.d<b.d?1:-1).map(w=>`<div class="fitem"><span class="n">${parse(w.d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><b>${wtTxt(w.kg)}</b>${S.weights.length>1?`<button class="x" data-wrm="${w.d}" aria-label="Delete">✕</button>`:''}</div>`).join('')}<p class="note">Your first weigh-in is your start weight. To change it, add an earlier date.</p>`:''}`);
+ const toKg=x=>imp()?x/LB:x;
+ $('ws').onclick=()=>{const x=parseFloat($('wv').value),d=$('wd').value||TODAY;if(!x||x<30||x>700){$('fe').textContent='Enter your weight.';return}if(d>TODAY){$('fe').textContent='Pick today or an earlier date.';return}
+  const c0=R(goals(TODAY).cal);S.weights=S.weights.filter(w=>w.d!==d);S.weights.push({d,kg:toKg(x)});save();closeSheet();render();const c1=R(goals(TODAY).cal);
+  toast(`Saved ${wtTxt(toKg(x))}.`+(c1!==c0&&!goals(TODAY).own?` Today's calorie goal is now ${c1.toLocaleString()}.`:''))};
+ $('gws').onclick=()=>{const x=parseFloat($('gw').value);if($('gw').value===''){delete S.me.goalKg}else if(!x||x<30||x>700){$('fe').textContent='Enter a goal weight.';return}else S.me.goalKg=toKg(x);save();closeSheet();render();toast(S.me.goalKg?`Goal set: ${wtTxt(S.me.goalKg)}.`:'Goal removed.')};
  sh.querySelectorAll('[data-wrm]').forEach(b=>b.onclick=()=>{if(S.weights.length<2)return;S.weights=S.weights.filter(w=>w.d!==b.dataset.wrm);save();render();weightSheet()})}
 
 /* ---------- setup & settings ---------- */
@@ -364,7 +370,7 @@ function settings(){const p={...S.me,noWt:true};
  openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>${kindForm(p)}${profileForm(p)}<p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
  <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere.</p><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
  bindProfile(p);
- $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me=r;save();closeSheet();render();toast('Saved.')};
+ $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me={...S.me,...r};save();closeSheet();render();toast('Saved.')};
  let armed=false;$('er').onclick=()=>{if(!armed){armed=true;$('er').textContent='Tap again to erase everything';return}try{localStorage.removeItem(K)}catch(e){}S=null;closeSheet();render()}}
 
 render();
