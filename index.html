@@ -114,9 +114,10 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .sd button{position:relative}.sd .star{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:13px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.glow .stamp,.glow .rings svg{animation:none}.sw i,.kc{transition:none}}
 /* kitchen's closed: the food cards turn to night */
-[data-closed="1"] .card[data-sec="food"]{--ink:#eef2ff;--muted:#aab6e6;--card:#22336a;--chip:#2c3f7c;--line:#3a4e94;--track:#34478c;--bg:#1c2b60;--accent:#4f7dff;--on-accent:#fff;--goal:#9db8ff;--ok:#7be3ad;--warn:#f6c445;--bad:#ff8b80;
+[data-closed="1"] .card[data-sec="food"],.card.nite{--ink:#eef2ff;--muted:#aab6e6;--card:#22336a;--chip:#2c3f7c;--line:#3a4e94;--track:#34478c;--bg:#1c2b60;--accent:#4f7dff;--on-accent:#fff;--goal:#9db8ff;--ok:#7be3ad;--warn:#f6c445;--bad:#ff8b80;
  color:var(--ink);border-color:#2d3f86;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 78% 9%,#fff9 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 34%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 33% 6%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 58% 22%,#fff5 50%,transparent 51%),linear-gradient(180deg,#16224d,#22336a 40%,#1c2b60);transition:background .6s,color .6s}
-[data-closed="1"] .card[data-sec="food"] .btn:not(.ghost){color:#fff}
+[data-closed="1"] .card[data-sec="food"] .btn:not(.ghost),.card.nite .btn:not(.ghost){color:#fff}
+.card.nite,.card[data-sec="exercise"]{transition:background .6s,color .6s}.card.nite{background:linear-gradient(180deg,#16224d,#22336a 40%,#1c2b60)}.card.nite .sess,.card.nite .how,.card.nite .vid{background:#1c2b60;border-color:#3a4e94}
 /* kitchen's closed: food is locked until the switch is turned off */
 [data-closed="1"] [data-sec="food"] :is(.two-btn,#pmeal,#offon,.meals,#clr,[data-mv2],[data-sv],.step,.tr:not(.on),.fitem .x,.q1,#aday,#cday,#mmeal){display:none!important}
 [data-closed="1"] [data-sec="food"] .tr.on{pointer-events:none}
@@ -137,7 +138,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.rise .shoe,.rise .wck.on{animation:none}}
 .sd .star.two{font-size:11px;letter-spacing:-2px}
 .klock{display:none}[data-closed="1"] .klock{display:block;text-align:center;margin:10px 0 0}
-[data-closed="1"] .card[data-sec="food"] .kc.on{background:linear-gradient(135deg,#0f1838,#1b2a5a);border-color:#3a4e94}
+[data-closed="1"] .card[data-sec="food"] .kc.on,.card.nite .kc.on{background:linear-gradient(135deg,#0f1838,#1b2a5a);border-color:#3a4e94}
 .tr{border:none;background:none;font-size:16px;min-width:32px;min-height:36px;cursor:pointer;opacity:.25;filter:grayscale(1)}.tr.on{opacity:1;filter:none}
 .rwarn{background:light-dark(#FFF6DD,#3a3018);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}
 .pw{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.pw.past{opacity:.5}.pw b{display:block;margin-bottom:2px}
@@ -360,7 +361,7 @@ const kcal=e=>e.p*4+e.c*4+e.f*9+(e.al||0)*7; /* alcohol: 7 cal per gram, its own
 const DRINK=13.6; /* grams of alcohol in one standard drink (Canada) */
 const drinks=g=>{const d=R(g/DRINK*2)/2;return d+' drink'+(d===1?'':'s')};
 /* over-colour rule: up to 10% over = yellow, more = red. Protein and fibre are "reach at least" goals: green when reached. */
-const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return r>=1?'ok':'';return r>1.1?'bad':r>1.03?'warn':r>=0.95?'ok':''}; /* carbs/fat: within 95–103% of the goal is spot on */
+const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return r>=1?'ok':'';const tol=Math.max(g*0.05,3);return r>=0.95&&e-g<=tol?'ok':r>1.1?'bad':r>1?'warn':''}; /* carbs/fat: from 95% of the goal up to 5% or 3 g over (whichever is more) is spot on */
 const COL={'':'var(--accent)',ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
 
 /* ---------- units ---------- */
@@ -388,7 +389,7 @@ function ring(e,g,label,lv,pl,lvT){const fr=g>0?Math.min(e/g,1):0,c=COL[lv];pl=p
  if(pl>0){const T=e+pl;return ringSvg(e,g,label,fr,c,lv,ghost,`with plan ${R(T)}g${lvT==='ok'?' ✓':lvT?' ⚠':''}`,lvT)}
  /* carbs and fat are limits: landing within 5% under the goal counts as spot on */
  if(!lv&&g>0&&label!=='Protein'&&label!=='Fibre'&&e>=g*0.95)return ringSvg(e,g,label,fr,c,lv,'',`Goal reached ✓`,'ok');
- const left=g-e,sub=lv==='warn'||lv==='bad'?`${R(-left)}g over`:lv==='ok'?(R(-left)>0?`${R(-left)}g extra ✓`:'Goal reached ✓'):`${R(Math.max(left,0))}g left`;
+ const left=R(g)-R(e),sub=lv==='warn'||lv==='bad'?`${-left}g over`:lv==='ok'?(-left>0?`${-left}g extra ✓`:'Goal reached ✓'):`${Math.max(left,0)}g left`;
  return ringSvg(e,g,label,fr,c,lv,'',sub,lv)}
 function ringSvg(e,g,label,fr,c,lv,ghost,sub,slv){
  return `<div><svg viewBox="0 0 88 88" role="img" aria-label="${label}: ${R(e)} of ${R(g)} grams"><circle cx="44" cy="44" r="36" fill="none" stroke="var(--track)" stroke-width="8"/>${fr>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(fr*226.2).toFixed(1)} 226.2" transform="rotate(-90 44 44)"/>`:''}${ghost}<text x="44" y="46" text-anchor="middle" font-size="18" font-weight="600" fill="${lv&&lv!=='ok'?c:'var(--ink)'}">${R(e)}g</text><text x="44" y="62" text-anchor="middle" font-size="11" fill="var(--muted)">/${R(g)}g</text></svg><div class="rl">${label}</div><div class="rs ${slv}">${sub}</div></div>`}
@@ -413,7 +414,7 @@ function render(){
 
  ${strip(k)}
  ${planCard(k)}
- <div class="card ${woAll(k)?'sun':''}" data-sec="exercise" style="position:relative">${woAll(k)?'<span class="shoe" aria-hidden="true">👟</span>':''}<h2>Exercise goals<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
+ <div class="card ${woAll(k)?'nite':''}" data-sec="exercise"><h2>Exercise goals<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
   ${editAct?`<div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>`:''}
   ${!Object.keys(D.acts).length&&!raceDay(k)?'<div class="sess"><b>😴 Rest day</b><br>Rest, stretch or go for a walk. Recovery is part of training.</div>':''}
   ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`}return ''})()}
@@ -458,7 +459,7 @@ function render(){
   ${lw.length?weightCard(lw,ago,due):'<p class="note">No weight yet. Your food goals use an estimate for now. Tap <b>Update</b> to add your weight, or hide this section in Settings.</p>'}
  </div>
  <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.${Object.values(S.me.hide||{}).some(Boolean)?'<br>Some sections are hidden. Show them in Settings (☰).':''}</footer>`;
- $('app').dataset.off=offOf(k)?'1':'';$('app').dataset.closed=closedOf(k)?'1':'';if(justClosed){const c=document.querySelector('.card.closed');if(c)c.classList.add('glow')}if(justDone){const c=document.querySelector('[data-sec="exercise"]');if(c)c.classList.add('rise')}
+ $('app').dataset.off=offOf(k)?'1':'';$('app').dataset.closed=closedOf(k)?'1':'';if(justClosed){const c=document.querySelector('.card.closed');if(c)c.classList.add('glow')}if(justDone){const b=document.querySelector(`[data-wd="${justDone}"]`),c=document.querySelector('[data-sec="exercise"]');if(b){b.classList.remove('on');c&&c.classList.remove('nite');requestAnimationFrame(()=>requestAnimationFrame(()=>{b.classList.add('on');if(woAll(sel)&&c)c.classList.add('nite')}))}}
  $('app').dataset.hide=Object.keys(S.me.hide||{}).filter(x=>S.me.hide[x]).join(' ');
  /* a − in each section's corner folds it down to its title (handy when showing your screen to someone) */
  document.querySelectorAll('#app .card[data-sec]').forEach(c=>{const h=c.querySelector('h2');if(!h)return;const id=c.dataset.sec,m=!!(S.me.min||{})[id];c.classList.toggle('min',m);
@@ -917,9 +918,9 @@ const woAll=k=>{const a=Object.keys(dayOf(k).acts),d=doneOf(k);return a.length>0
 const shortDay=d=>d===addD(TODAY,1)?'tomorrow':d===TODAY?'today':parse(d).toLocaleDateString(undefined,{weekday:'long'});
 function woRows(k,D){const d=doneOf(k),past=k<=TODAY,mv=((S.days[k]||{}).moved)||[],from=((S.days[k]||{}).from)||{};
  const rows=Object.entries(D.acts).map(([id,min])=>{const st=d[id],nm=`${ACTS[id].n} · ${min} min`,fr=from[id]?`📅 Moved from ${parse(from[id]).toLocaleDateString(undefined,{weekday:'long'})}. `:'';
-  if(st==='done')return `<div class="wo done"><button class="wck on" data-wd="${id}" aria-label="${ACTS[id].n} done. Tap to undo" aria-pressed="true">✓</button><span class="n"><b>${nm}</b><small>👟 Done. ${fr}Tap ✓ to undo.</small></span></div>`;
+  if(st==='done')return `<button class="kc on" data-wd="${id}" role="switch" aria-checked="true"><span class="kct"><b>✓ ${nm}</b><small>${fr}Done 👟</small></span><span class="sw"><i></i></span></button>`;
   if(st==='skip')return `<div class="wo"><button class="wck sk" data-wu="${id}" aria-label="Skipped. Tap to undo">⏸️</button><span class="n"><b>${nm}</b><small>Skipped today. ${SKIPMSG[(parse(k)/864e5|0)%SKIPMSG.length]} Your food goal leaves it out. <button class="linkbtn" data-wu="${id}" style="min-height:0;padding:0">Undo</button></small></span></div>`;
-  return `<div class="wo"><button class="wck" data-wd="${id}" ${past?'':'disabled style="opacity:.35"'} aria-label="Mark ${ACTS[id].n} done" aria-pressed="false">✓</button><span class="n"><b>${nm}</b><small>${fr}${past?'Tap ✓ when you finish.':'Planned for '+shortDay(k)+'.'}</small></span></div><div class="woa">${past?`<button class="linkbtn" data-wsk="${id}">⏸️ Skip today</button>`:''}<button class="linkbtn" data-wmv="${id}">📅 Move to another day</button></div>`}).join('');
+  return `<button class="kc" data-wd="${id}" role="switch" aria-checked="false" ${past?'':'disabled style="opacity:.55;cursor:default"'}><span class="kct"><b>${nm}</b><small>${fr}${past?'Done? Slide when you finish.':'Planned for '+shortDay(k)+'.'}</small></span><span class="sw"><i></i></span></button><div class="woa">${past?`<button class="linkbtn" data-wsk="${id}">⏸️ Skip today</button>`:''}<button class="linkbtn" data-wmv="${id}">📅 Move to another day</button></div>`}).join('');
  const mvn=mv.map(x=>`<p class="note" style="margin:8px 0 0">📅 ${ACTS[x.id].n} moved to ${shortDay(x.to)}.</p>`).join('');
  return rows+mvn}
 function moveWoSheet(id){const k=sel,min=dayOf(k).acts[id],days=[...Array(7)].map((_,i)=>addD(k,i+1)).concat(k>TODAY?[addD(k,-1)].filter(x=>x>=TODAY):[]);
@@ -932,7 +933,7 @@ function moveWoSheet(id){const k=sel,min=dayOf(k).acts[id],days=[...Array(7)].ma
 function bindWo(){
  const setSt=(id,v)=>{S.done=S.done||{};const d=S.done[sel]=S.done[sel]||{};if(v)d[id]=v;else delete d[id];if(!Object.keys(d).length)delete S.done[sel]};
  document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const id=b.dataset.wd;if(doneOf(sel)[id]==='done'){setSt(id,null);save();render();toast('Marked not done.');return}
-  try{navigator.vibrate&&navigator.vibrate([25,50,40])}catch(e){}setSt(id,'done');save();justDone=true;render();justDone=false;const M=WOMSG[id]||['Workout done 👟'];toast(woAll(sel)?M[Math.random()*M.length|0]+(Object.keys(dayOf(sel).acts).length>1?' All done today ☀️':''):M[Math.random()*M.length|0])});
+  try{navigator.vibrate&&navigator.vibrate([25,50,40])}catch(e){}setSt(id,'done');save();justDone=id;render();justDone=false;const M=WOMSG[id]||['Workout done 👟'];toast(woAll(sel)?M[Math.random()*M.length|0]+(Object.keys(dayOf(sel).acts).length>1?' All done today 🎉':''):M[Math.random()*M.length|0])});
  document.querySelectorAll('[data-wsk]').forEach(b=>b.onclick=()=>{const id=b.dataset.wsk;change(()=>setSt(id,'skip'),"Skipped today. Tomorrow's another day ⏸️")});
  document.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>{setSt(b.dataset.wu,null);save();render()});
  document.querySelectorAll('[data-wmv]').forEach(b=>b.onclick=()=>moveWoSheet(b.dataset.wmv))}
