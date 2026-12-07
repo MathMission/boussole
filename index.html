@@ -89,7 +89,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .wday.pick{background:light-dark(#EAF1FD,#1f2b42);border-radius:12px}
 .meals{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.meals .chip{min-height:38px;padding:6px 12px;font-size:14px}
 .mrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);margin:0;color:var(--ink);font-size:15px}.mrow input{width:22px;min-height:22px;height:22px}.mrow small{display:block;color:var(--muted);font-size:12px}
-[data-hide~="progress"] [data-sec="progress"],[data-hide~="plan"] [data-sec="plan"],[data-hide~="exercise"] [data-sec="exercise"],[data-hide~="food"] [data-sec="food"],[data-hide~="weight"] [data-sec="weight"]{display:none}
+[data-hide~="progress"] [data-sec="progress"],[data-hide~="plan"] [data-sec="plan"],[data-hide~="exercise"] [data-sec="exercise"],[data-hide~="steps"] [data-sec="steps"],[data-hide~="food"] [data-sec="food"],[data-hide~="weight"] [data-sec="weight"]{display:none}
 .how{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.45}.how summary{cursor:pointer;font-weight:700;min-height:28px;display:flex;align-items:center}.how p{margin:6px 0 2px}
 .stx{display:block;font-size:12px;color:var(--muted)}
 .rrow{display:flex;align-items:center;gap:8px;padding:0}.rrow .rmain{flex:1;text-align:left;background:none;border:none;color:inherit;padding:10px 14px;cursor:pointer;font:inherit;min-height:48px}.rrow .rmain small{display:block;color:var(--muted);font-size:13px}
@@ -424,7 +424,10 @@ function render(){
   ${editAct?'':woRows(k,D)}
   ${editAct?Object.entries(D.acts).map(([id,min])=>`<div class="mins"><span class="n">${ACTS[id].n}</span><button class="step" data-mm="${id}" aria-label="Less time">−</button><label class="mn"><input type="number" inputmode="numeric" min="5" max="300" data-mi="${id}" value="${min}" aria-label="${ACTS[id].n} minutes"> min</label><button class="step" data-mp="${id}" aria-label="More time">+</button></div>`).join(''):''}
   ${hasRun(k)?`<div class="mins"><span class="n">🕒 Run time<small class="stx">helps time your meals</small></span><input type="time" id="rtm" value="${runTime(k)}" style="width:auto;min-width:120px"></div>`:''}
-  <div class="mins"><span class="n">Steps<small class="stx">total from your watch${runSteps(k)?` · run's ~${(runSteps(k)/1000).toFixed(1)}k taken off`:''}${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><input id="sti" class="stin" type="number" inputmode="numeric" min="0" max="60000" step="100" value="${stepsOf(k)}" aria-label="Steps"><button class="step" id="sp" aria-label="More steps">+</button></div>
+ </div>
+
+ <div class="card" data-sec="steps"><h2>👣 Steps</h2>
+  <div class="mins"><span class="n">Total<small class="stx">from your watch${runSteps(k)?` · run's ~${(runSteps(k)/1000).toFixed(1)}k taken off`:''}${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><input id="sti" class="stin" type="number" inputmode="numeric" min="0" max="60000" step="100" value="${stepsOf(k)}" aria-label="Steps"><button class="step" id="sp" aria-label="More steps">+</button></div>
   ${D.steps!=null?'<button class="linkbtn" id="sreset" style="min-height:30px;padding:0">I don\'t know: use my usual</button>':''}
  </div>
 
@@ -1056,7 +1059,7 @@ function weekDaySheet(i,first){const W=week().map(d=>({...d})),d=W[i];
  draw()}
 function settings(){const p={...S.me,noWt:true};
  openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>
- <span class="lab">Show on the home screen</span><div class="seg" id="secs">${[['progress','7-day progress'],['plan','Plan'],['exercise','Exercise'],['food','Food'],['weight','Weight']].map(([id,n])=>`<button data-sec-t="${id}" class="${(S.me.hide||{})[id]?'':'on'}" aria-pressed="${!(S.me.hide||{})[id]}">${(S.me.hide||{})[id]?'':'✓ '}${n}</button>`).join('')}</div>
+ <span class="lab">Show on the home screen</span><div class="seg" id="secs">${[['progress','7-day progress'],['plan','Plan'],['exercise','Exercise'],['steps','Steps'],['food','Food'],['weight','Weight']].map(([id,n])=>`<button data-sec-t="${id}" class="${(S.me.hide||{})[id]?'':'on'}" aria-pressed="${!(S.me.hide||{})[id]}">${(S.me.hide||{})[id]?'':'✓ '}${n}</button>`).join('')}</div>
  <p class="note" style="margin:4px 0 12px">Tap to show or hide. Hidden sections keep their data.</p><button class="wday plan" id="smode"><b>${MODES[mode()].i} Now</b><span>${esc(MODES[mode()].n)}</span><i>›</i></button>${profileForm(p)}<button class="btn ghost" id="wkset" style="margin-top:12px">📅 My week</button><p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
  <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere. Save a backup now and then, and before you clear Safari's history or change phones.</p>
  <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
