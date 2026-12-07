@@ -120,6 +120,10 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 /* kitchen's closed: food is locked until the switch is turned off */
 [data-closed="1"] [data-sec="food"] :is(.two-btn,#pmeal,#offon,.meals,#clr,[data-mv2],[data-sv],.step,.tr:not(.on),.fitem .x,.q1,#aday,#cday,#mmeal){display:none!important}
 [data-closed="1"] [data-sec="food"] .tr.on{pointer-events:none}
+.tour{text-align:center;padding:6px 4px 0}.tour .ti{font-size:54px;line-height:1;margin:6px 0 10px}.tour h4{font-size:21px;margin:0 0 8px}.tour p{margin:0 auto 8px;max-width:34ch;line-height:1.5;color:var(--muted)}
+.tour ul{text-align:left;margin:4px auto 8px;max-width:34ch;padding-left:20px;line-height:1.5;color:var(--muted)}
+.tdots{display:flex;justify-content:center;gap:7px;margin:14px 0}.tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--accent);width:20px;border-radius:4px}
+.about h4{margin:16px 0 4px;font-size:16px}.about p,.about li{font-size:14px;line-height:1.5;color:var(--muted)}.about ul{padding-left:20px;margin:4px 0}
 .klock{display:none}[data-closed="1"] .klock{display:block;text-align:center;margin:10px 0 0}
 [data-closed="1"] .card[data-sec="food"] .kc.on{background:linear-gradient(135deg,#0f1838,#1b2a5a);border-color:#3a4e94}
 .tr{border:none;background:none;font-size:16px;min-width:32px;min-height:36px;cursor:pointer;opacity:.25;filter:grayscale(1)}.tr.on{opacity:1;filter:none}
@@ -885,7 +889,33 @@ function readProfile(p){const ag=+$('ag').value,st=+$('st').value;const ht=p.uni
  let kg=null;if($('wt')){const w=+$('wt').value;kg=p.units==='kg'?w:w/LB;if(!w)kg=null;else if(!(kg>30&&kg<320))return 'Enter a weight between 70 and 700 lb, or leave it blank.'}
  if(!(ag>=13&&ag<=100))return 'Enter your age.';if(!(ht>120&&ht<230))return 'Enter your height.';
  return {kind:p.kind||'base',sex:p.sex||'f',age:ag,ht,steps:Math.max(0,Math.min(40000,st||7000)),stepsUnknown:!!p.stepsUnknown||!st,goal:p.goal||'lose',units:p.units||'lb',kg}}
-function setup(){const p={kind:'base',sex:'f',goal:'lose',units:'lb',steps:10000};
+/* ---------- welcome tour & about ---------- */
+let tourDone=false;
+const TOUR=[
+ ['🧭','Welcome to Boussole','<p>A free food compass for runners, and for anyone who moves.</p><p>No account, no ads, no subscription. Everything stays on your phone.</p>'],
+ ['🏃‍♀️','Your training sets your food','<p>Pick a plan: base building, maintenance, strength or a race. Boussole sets your protein, carbs, fat and fibre for each day.</p><ul><li>More carbs on long runs</li><li>A smaller deficit on hard and long days</li><li>Food timed around your run</li></ul>'],
+ ['💬','Log food with your AI app','<p>Tap <b>+ Add food</b>, then <b>Ask Claude</b> or <b>Ask ChatGPT</b>. Tell it what you ate, or send a photo of a label. Copy its answer and paste it in Boussole.</p><p>Save meals you eat often to add them in one tap.</p>'],
+ ['🟢','Read your rings','<p>Each ring fills as you eat. <b>Green</b> means you reached your goal. <b>Yellow</b> or <b>red</b> means you went past it.</p><p>Tap <b>Plan my meals</b> or <b>What should I eat?</b> to get ideas for the rest of the day.</p>'],
+ ['🌙','Close the kitchen','<p>Done eating? Turn on <b>Kitchen\'s closed</b>. Your food locks for the night and the cards turn to stars.</p><p>Special event? Turn off tracking for the day. One day never undoes your progress.</p>'],
+ ['💾','Your data is yours','<p>Boussole saves everything in this browser only. Nothing is sent anywhere.</p><p>Save a backup now and then in <b>☰ Settings</b>. On iPhone, tap <b>Share → Add to Home Screen</b> to use Boussole like an app.</p>']];
+function tour(first,i=0){const [ic,t,b]=TOUR[i],last=i===TOUR.length-1;
+ openSheet(`<h3><span></span>${first?'':'<button class="x" data-close aria-label="Close">✕</button>'}</h3><div class="tour"><div class="ti" aria-hidden="true">${ic}</div><h4>${t}</h4>${b}</div>
+ <div class="tdots" aria-label="Step ${i+1} of ${TOUR.length}">${TOUR.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>
+ <div class="two-btn">${i?'<button class="btn ghost" id="tb">Back</button>':first?'<button class="btn ghost" id="ts">Skip</button>':'<button class="btn ghost" data-close>Close</button>'}<button class="btn" id="tn">${last?(first?'Set me up':'Done'):'Next'}</button></div>`);
+ if(first)ov.onclick=null;sh.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
+ const end=()=>{if(first){tourDone=true;setup()}else closeSheet()};
+ if($('tb'))$('tb').onclick=()=>tour(first,i-1);if($('ts'))$('ts').onclick=end;$('tn').onclick=()=>last?end():tour(first,i+1)}
+function aboutSheet(){
+ openSheet(`<h3>About Boussole<button class="x" data-close aria-label="Close">✕</button></h3><div class="about">
+ <p><b>Boussole</b> means compass in French. It's a food tracker made by a runner, for runners and anyone who moves: it points you in the right direction, one day at a time.</p>
+ <h4>Free and private</h4><ul><li>Free, with no ads, no account and no subscription.</li><li>Your data stays in this browser on this device. Nothing is sent to a server.</li><li>No API keys: you use your own AI app (Claude, ChatGPT or another) to describe your food.</li><li>Open source: anyone can read the code.</li></ul>
+ <h4>How your goals are set</h4><ul><li>Your resting burn uses the Mifflin-St Jeor formula, from your age, height, weight and sex.</li><li>Daily steps and each workout are added on top.</li><li>To lose weight slowly, Boussole aims about 15% under what you burn (10% when training for a race), and only half that on long, hard and race days.</li><li>Carbs follow your training: more on long-run and race days.</li></ul><p>These are estimates. Your weight trend over a few weeks is the best guide.</p>
+ <h4>Training plans</h4><p>Race plans are adapted from Running Addict (running-addict.fr). Run-walk plans are by coach Seanna Robinson.</p>
+ <h4>Please note</h4><p>Boussole is not medical or nutrition advice. If you're pregnant, have a health condition, or tracking food starts to feel stressful, take a break and talk to a doctor or registered dietitian.</p>
+ <button class="btn ghost" id="atour" style="margin-top:14px">👋 Replay the welcome tour</button>
+ <a class="btn ghost" href="https://github.com/MathMission/boussole" target="_blank" rel="noopener" style="margin-top:8px;display:block;text-align:center;text-decoration:none">💻 See the code on GitHub</a>
+ </div>`);$('atour').onclick=()=>tour(false)}
+function setup(){if(!tourDone){tour(true);return}const p={kind:'base',sex:'f',goal:'lose',units:'lb',steps:10000};
  openSheet(`<h3>Welcome to Boussole</h3><p class="note">A food compass made for runners, and for anyone who moves. Tell Boussole about you and it sets your daily protein, carbs, fat and fibre to match your training. Everything stays on this phone.</p>${profileForm(p)}<div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Start</button>`);
  ov.onclick=null;bindProfile(p);
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}const {kg,...me}=r;S={me,weights:kg?[{d:TODAY,kg}]:[],food:{},days:{},custom:{}};save();closeSheet();render();planSheet(true)}}
@@ -986,10 +1016,11 @@ function settings(){const p={...S.me,noWt:true};
  <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
  <button class="btn ghost" id="rs" style="margin-top:10px">Restore from a backup</button>
  <button class="btn ghost" id="xl" style="margin-top:10px">📊 Export to a spreadsheet</button><p class="note" style="margin:6px 2px 0">An Excel file with two tabs: <b>Days</b> (each day's totals and goals) and <b>Food</b> (every food you logged). Opens in Google Sheets, Excel and Numbers.</p><input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none"><div class="err" id="be"></div>
+ <h2 style="margin-top:22px">Boussole</h2><div class="two-btn"><button class="btn ghost" id="sabout">ℹ️ About</button><button class="btn ghost" id="stour">👋 Welcome tour</button></div>
  <div style="height:10px"></div><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
  bindProfile(p);
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me={...S.me,...r};save();closeSheet();render();toast('Saved.')};
- $('wkset').onclick=()=>weekSheet();
+ $('wkset').onclick=()=>weekSheet();$('sabout').onclick=aboutSheet;$('stour').onclick=()=>tour(false);
  sh.querySelectorAll('[data-sec-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.secT;S.me.hide=S.me.hide||{};S.me.hide[id]=!S.me.hide[id];if(!S.me.hide[id])delete S.me.hide[id];save();render();
   const off=!!S.me.hide[id];b.classList.toggle('on',!off);b.setAttribute('aria-pressed',String(!off));b.textContent=(off?'':'✓ ')+b.textContent.replace('✓ ','')});$('smode').onclick=()=>planSheet();$('bk').onclick=backup;$('xl').onclick=exportXlsx;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
  let armed=false;$('er').onclick=()=>{if(!armed){armed=true;$('er').textContent='Tap again to erase everything';return}try{localStorage.removeItem(K)}catch(e){}S=null;closeSheet();render()}}
