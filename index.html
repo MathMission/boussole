@@ -360,7 +360,7 @@ const kcal=e=>e.p*4+e.c*4+e.f*9+(e.al||0)*7; /* alcohol: 7 cal per gram, its own
 const DRINK=13.6; /* grams of alcohol in one standard drink (Canada) */
 const drinks=g=>{const d=R(g/DRINK*2)/2;return d+' drink'+(d===1?'':'s')};
 /* over-colour rule: up to 10% over = yellow, more = red. Protein and fibre are "reach at least" goals: green when reached. */
-const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return r>=1?'ok':'';return r>1.1?'bad':r>1.03?'warn':r>=0.95?'ok':''}; /* carbs/fat: within 95–103% of the goal is spot on */
+const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return r>=1?'ok':'';const tol=Math.max(g*0.05,3);return r>=0.95&&e-g<=tol?'ok':r>1.1?'bad':r>1?'warn':''}; /* carbs/fat: from 95% of the goal up to 5% or 3 g over (whichever is more) is spot on */
 const COL={'':'var(--accent)',ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
 
 /* ---------- units ---------- */
@@ -388,7 +388,7 @@ function ring(e,g,label,lv,pl,lvT){const fr=g>0?Math.min(e/g,1):0,c=COL[lv];pl=p
  if(pl>0){const T=e+pl;return ringSvg(e,g,label,fr,c,lv,ghost,`with plan ${R(T)}g${lvT==='ok'?' ✓':lvT?' ⚠':''}`,lvT)}
  /* carbs and fat are limits: landing within 5% under the goal counts as spot on */
  if(!lv&&g>0&&label!=='Protein'&&label!=='Fibre'&&e>=g*0.95)return ringSvg(e,g,label,fr,c,lv,'',`Goal reached ✓`,'ok');
- const left=g-e,sub=lv==='warn'||lv==='bad'?`${R(-left)}g over`:lv==='ok'?(R(-left)>0?`${R(-left)}g extra ✓`:'Goal reached ✓'):`${R(Math.max(left,0))}g left`;
+ const left=R(g)-R(e),sub=lv==='warn'||lv==='bad'?`${-left}g over`:lv==='ok'?(-left>0?`${-left}g extra ✓`:'Goal reached ✓'):`${Math.max(left,0)}g left`;
  return ringSvg(e,g,label,fr,c,lv,'',sub,lv)}
 function ringSvg(e,g,label,fr,c,lv,ghost,sub,slv){
  return `<div><svg viewBox="0 0 88 88" role="img" aria-label="${label}: ${R(e)} of ${R(g)} grams"><circle cx="44" cy="44" r="36" fill="none" stroke="var(--track)" stroke-width="8"/>${fr>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(fr*226.2).toFixed(1)} 226.2" transform="rotate(-90 44 44)"/>`:''}${ghost}<text x="44" y="46" text-anchor="middle" font-size="18" font-weight="600" fill="${lv&&lv!=='ok'?c:'var(--ink)'}">${R(e)}g</text><text x="44" y="62" text-anchor="middle" font-size="11" fill="var(--muted)">/${R(g)}g</text></svg><div class="rl">${label}</div><div class="rs ${slv}">${sub}</div></div>`}
