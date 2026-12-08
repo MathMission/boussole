@@ -119,7 +119,7 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 [data-closed="1"] .card[data-sec="food"] .btn:not(.ghost),.card.nite .btn:not(.ghost){color:#fff}
 .card.nite,.card[data-sec="exercise"]{transition:background .6s,color .6s}.card.nite{background:linear-gradient(180deg,#16224d,#22336a 40%,#1c2b60)}.card.nite .sess,.card.nite .how,.card.nite .vid{background:#1c2b60;border-color:#3a4e94}
 /* kitchen's closed: food is locked until the switch is turned off */
-[data-closed="1"] [data-sec="food"] :is(.two-btn,#pmeal,#offon,.meals,#clr,[data-mv2],[data-sv],.step,.tr:not(.on),.fitem .x,.q1,#aday,#cday,#mmeal){display:none!important}
+[data-closed="1"] [data-sec="food"] :is(.grip,.two-btn,#pmeal,#offon,.meals,#clr,[data-mv2],[data-sv],.step,.tr:not(.on),.fitem .x,.q1,#aday,#cday,#mmeal){display:none!important}
 [data-closed="1"] [data-sec="food"] .tr.on{pointer-events:none}
 .tour{text-align:center;padding:6px 4px 0}.tour .ti{font-size:54px;line-height:1;margin:6px 0 10px}.tour h4{font-size:21px;margin:0 0 8px}.tour p{margin:0 auto 8px;max-width:34ch;line-height:1.5;color:var(--muted)}
 .tour ul{text-align:left;margin:4px auto 8px;max-width:34ch;padding-left:20px;line-height:1.5;color:var(--muted)}
@@ -137,6 +137,13 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.rise .shoe,.rise .wck.on{animation:none}}
 .sd .star.two{font-size:11px;letter-spacing:-2px}
+.grip{flex:none;width:26px;min-height:44px;margin-left:-6px;border:0;background:none;color:var(--muted);font-size:20px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit;padding:0}
+.dragging,.dragging *{-webkit-user-select:none;user-select:none}.fitem.lift{opacity:.35}
+.dghost{position:fixed;z-index:60;pointer-events:none;max-width:70vw;padding:10px 14px;border-radius:14px;background:var(--card);border:2px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px;font-weight:600;transform:translate(-50%,-170%) rotate(-2deg)}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:55;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.15);display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tray p{width:100%;margin:0 0 2px;text-align:center;font-size:13px;color:var(--muted)}
+.tray span{padding:10px 14px;border-radius:999px;border:2px dashed var(--line);font-weight:600;font-size:14px}
+.tray span.hot,.mg.hot{border-color:var(--accent);background:var(--chip)}.mg.hot{outline:2px dashed var(--accent);outline-offset:4px;border-radius:12px}
 .klock{display:none}[data-closed="1"] .klock{display:block;text-align:center;margin:10px 0 0}
 [data-closed="1"] .card[data-sec="food"] .kc.on,.card.nite .kc.on{background:linear-gradient(135deg,#0f1838,#1b2a5a);border-color:#3a4e94}
 .tr{border:none;background:none;font-size:16px;min-width:32px;min-height:36px;cursor:pointer;opacity:.25;filter:grayscale(1)}.tr.on{opacity:1;filter:none}
@@ -450,7 +457,7 @@ function render(){
 
  ${mpOf(k).length?mealCard(k):''}
  <div class="card" data-sec="food"><h2>${k===TODAY?"Today's food":k===addD(TODAY,-1)?"Yesterday's food":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s food"}${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
-  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg"><div class="mh"><span class="n"><b>${m}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q${qty(x)===1?' q1':''}">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
+  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg" data-mgrp="${m}"><div class="mh"><span class="n"><b>${m}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><button class="grip" data-dg="${i}" aria-label="Move ${esc(x.n)} to another meal">⠿</button><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q${qty(x)===1?' q1':''}">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
   ${L.length?'<button class="btn ghost" id="aday" style="margin-top:12px">💬 Ask AI about this day</button><button class="btn ghost" id="cday" style="margin-top:8px">📋 Copy my day</button>':''}
   ${(S.meals||[]).length?'<button class="linkbtn" id="mmeal" style="margin-top:6px">Manage my meals</button>':''}
  </div>
@@ -607,6 +614,7 @@ function bind(){
  document.querySelectorAll('[data-meal]').forEach(b=>b.onclick=()=>{const m=S.meals[+b.dataset.meal],mm=mealOfSaved(m);change(()=>{S.food[sel]=foodOf(sel).concat(m.items.map(x=>({...x,m:mm})))},`Added ${m.n} to ${mm.toLowerCase()} (${m.items.length} item${m.items.length>1?'s':''}).`)});
  document.querySelectorAll('[data-mv2]').forEach(b=>b.onclick=()=>{const from=b.dataset.mv2;openSheet(`<h3>Move ${from.toLowerCase()} to…<button class="x" data-close aria-label="Close">✕</button></h3><div class="seg">${MSEL.filter(x=>x!==from).map(x=>`<button data-to="${x}">${x}</button>`).join('')}</div>`);
   sh.querySelectorAll('[data-to]').forEach(t=>t.onclick=()=>{closeSheet();change(()=>{foodOf(sel).forEach(x=>{if((x.m||'Other')===from)x.m=t.dataset.to})},`Moved to ${t.dataset.to.toLowerCase()}.`)})});
+ bindDrag();
  document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>saveMealSheet(b.dataset.sv));if($('mmeal'))$('mmeal').onclick=mealsSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;if($('gset'))$('gset').onclick=weightSheet;if($('wtog'))$('wtog').onclick=()=>{S.me.wChart=S.me.wChart===false;save();render()};
  if($('cday'))$('cday').onclick=daySheet;
  if($('clr'))$('clr').onclick=()=>change(()=>{delete S.food[sel]},'Removed all food for this day.');
@@ -937,6 +945,28 @@ function bindWo(){
  document.querySelectorAll('[data-wsk]').forEach(b=>b.onclick=()=>{const id=b.dataset.wsk;change(()=>setSt(id,'skip'),"Skipped today. Tomorrow's another day ⏸️")});
  document.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>{setSt(b.dataset.wu,null);save();render()});
  document.querySelectorAll('[data-wmv]').forEach(b=>b.onclick=()=>moveWoSheet(b.dataset.wmv))}
+
+/* ---------- drag one food to another meal (or tap the grip to pick) ---------- */
+function moveFood(i,to){const x=foodOf(sel)[i];if(!x||(x.m||'Other')===to)return;change(()=>{foodOf(sel)[i].m=to},`Moved ${x.n.split(/[,(]/)[0].trim().toLowerCase()} to ${to.toLowerCase()}.`)}
+function moveFoodSheet(i){const x=foodOf(sel)[i],from=x.m||'Other';
+ openSheet(`<h3>Move to…<button class="x" data-close aria-label="Close">✕</button></h3><p class="note">${esc(x.n)}</p><div class="seg">${MSEL.filter(m=>m!==from).map(m=>`<button data-to="${m}">${m}</button>`).join('')}</div>`);
+ sh.querySelectorAll('[data-to]').forEach(t=>t.onclick=()=>{closeSheet();moveFood(i,t.dataset.to)})}
+function bindDrag(){document.querySelectorAll('[data-dg]').forEach(h=>{
+ h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();const i=+h.dataset.dg,x=foodOf(sel)[i],from=x.m||'Other',row=h.closest('.fitem'),x0=e.clientX,y0=e.clientY;let drag=false,ghost,tray,hot=null,scr=null;
+  try{h.setPointerCapture(e.pointerId)}catch(_){}
+  const start=()=>{drag=true;document.body.classList.add('dragging');row.classList.add('lift');try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+   ghost=document.createElement('div');ghost.className='dghost';ghost.textContent=x.n.split(' (')[0];document.body.appendChild(ghost);
+   tray=document.createElement('div');tray.className='tray';tray.innerHTML='<p>Drop on a meal</p>'+MSEL.filter(m=>m!==from).map(m=>`<span data-drop="${m}">${m}</span>`).join('');document.body.appendChild(tray)};
+  const target=(cx,cy)=>{const el=document.elementFromPoint(cx,cy);if(!el)return null;const t=el.closest('[data-drop]');if(t)return t;const g=el.closest('.mg[data-mgrp]');return g&&g.dataset.mgrp!==from?g:null};
+  h.onpointermove=ev=>{if(!drag){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<6)return;start()}
+   ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
+   const t=target(ev.clientX,ev.clientY);if(t!==hot){hot&&hot.classList.remove('hot');hot=t;hot&&hot.classList.add('hot')}
+   clearInterval(scr);const H=innerHeight,tb=tray.getBoundingClientRect().top;if(ev.clientY<70)scr=setInterval(()=>scrollBy(0,-12),16);else if(ev.clientY>tb-50&&ev.clientY<tb)scr=setInterval(()=>scrollBy(0,12),16)};
+  const end=ev=>{h.onpointermove=h.onpointerup=h.onpointercancel=null;clearInterval(scr);
+   if(!drag){if(ev.type==='pointerup')moveFoodSheet(i);return}
+   document.body.classList.remove('dragging');row.classList.remove('lift');ghost.remove();tray.remove();
+   if(ev.type==='pointerup'&&hot){const to=hot.dataset.drop||hot.dataset.mgrp;hot.classList.remove('hot');moveFood(i,to)}else if(hot)hot.classList.remove('hot')};
+  h.onpointerup=end;h.onpointercancel=end}})}
 
 /* ---------- welcome tour & about ---------- */
 let tourDone=false;
