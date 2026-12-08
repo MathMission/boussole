@@ -489,7 +489,7 @@ function render(){
   ${D.steps!=null?'<button class="linkbtn" id="sreset" style="min-height:30px;padding:0">I don\'t know: use my usual</button>':''}
  </div>
 
- <div class="card" data-sec="weight"><h2><span>⚖️ Weight${lw.length?`<span class="tbadge">${wtTxt(lw[lw.length-1].kg)}</span>`:''}</span><button class="linkbtn" id="wbtn">Update</button></h2>
+ <div class="card" data-sec="weight"><h2><span>⚖️ Weight</span><button class="linkbtn" id="wbtn">Update</button></h2>
   ${lw.length?weightCard(lw,ago,due):'<p class="note">No weight yet. Your food goals use an estimate for now. Tap <b>Update</b> to add your weight, or hide this section in Settings.</p>'}
  </div>
  <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.${Object.values(S.me.hide||{}).some(Boolean)?'<br>Some sections are hidden. Show them in Settings (☰).':''}</footer>`;
