@@ -168,6 +168,8 @@ h2 .mini{order:9}.card.min{padding-bottom:6px}.card.min>:not(h2){display:none}.c
 .wday b{width:96px;flex:none}.wday span{flex:1;color:var(--muted)}.wday i{font-style:normal;color:var(--muted);font-size:20px}
 .alc{margin:12px 0 0;text-align:center;font-size:14px;color:var(--muted)}.cheer{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:light-dark(#EAF1FD,#1f2b42);font-size:15px;font-weight:600;text-align:center}.sd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .sd button{border:none;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border-radius:12px;cursor:pointer;min-height:52px;font-family:inherit}
+.swk{display:flex;align-items:center;gap:6px;margin:-4px 0 6px}.swk b{flex:1;text-align:center;font-size:14px}.swk .linkbtn{min-width:36px;font-size:20px;padding:0 6px}
+.sd button.fut{opacity:.45}
 .sd button.sel{background:var(--chip)}.sd small{font-size:12px;color:var(--muted);font-weight:600}
 .sd i{width:22px;height:22px;border-radius:50%;background:var(--track)}.sd i.ok{background:var(--ok)}.sd i.under{background:var(--card);border:3px solid var(--ok)}.sd i.warn{background:var(--warn)}.sd i.bad{background:var(--bad)}
 .wchart{width:100%;height:auto;display:block;margin-top:6px}
@@ -534,12 +536,13 @@ function cheer(k){if(offOf(k))return `<p class="cheer">${offOf(k).t==='event'?'H
   const lw=[...S.weights].sort((a,b)=>a.d<b.d?-1:1),lost=lw.length>1?lw[0].kg-lw[lw.length-1].kg:0;
   if(n>=3&&seed%2)msg=pick(CHEER.streak).replace('{n}',n);else if(lost>0.4&&seed%3===0)msg=pick(CHEER.weight).replace('{x}',wtTxt(lost))}
  return `<p class="cheer">${msg}</p>`}
-function strip(k){const days=[];for(let i=6;i>=0;i--)days.push(addD(TODAY,-i));
- const st=days.map(dayStatus),logged=st.filter(x=>x!=='none').length,good=st.filter(x=>x==='ok'||x==='under').length,offs=st.filter(x=>x==='off').length;
+function strip(k){const mon=monday(k),days=[...Array(7)].map((_,i)=>addD(mon,i)),thisWk=mon===monday(TODAY);
+ const st=days.map(dayStatus),past=days.filter(d=>d<=TODAY),pst=past.map(dayStatus),good=pst.filter(x=>x==='ok'||x==='under').length,offs=pst.filter(x=>x==='off').length;
+ const rng=`${parse(mon).toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${parse(addD(mon,6)).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
  let streak=0;for(let i=0;;i++){const d=addD(TODAY,-i),x=dayStatus(d);if(x==='off')continue;if(x==='none'){if(i===0)continue;break}if(x==='bad'||x==='warn')break;streak++;if(i>400)break}
  const first=S.weights.map(w=>w.d).concat(Object.keys(S.food)).sort()[0]||TODAY,dayN=daysBetween(first,TODAY)+1;
- return `<div class="card strip" data-sec="progress"><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
- <p class="note" style="margin:8px 0 0;text-align:center">Day ${dayN} · <b>${good} of the last ${7-offs} days</b> on track${streak>1?` · ${streak}-day streak 🔥`:''}</p>${cheer(k)}</div>`}
+ return `<div class="card strip" data-sec="progress"><div class="swk"><button class="linkbtn" data-wkgo="-7" aria-label="Previous week">‹</button><b>${thisWk?'This week':rng}</b>${thisWk?'':`<button class="linkbtn" data-wkgo="0" style="font-size:13px">This week</button>`}<button class="linkbtn" data-wkgo="7" aria-label="Next week" ${addD(mon,7)>addD(TODAY,13)?'disabled style="opacity:.3"':''}>›</button></div><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}${d>TODAY?' fut':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
+ <p class="note" style="margin:8px 0 0;text-align:center">Day ${dayN} · ${past.length?`<b>${good} of ${past.length-offs} day${past.length-offs===1?'':'s'}</b> on track ${thisWk?'this week':'that week'}`:'Coming up'}${streak>1?` · ${streak}-day streak 🔥`:''}</p>${cheer(k)}</div>`}
 function weightCard(lw,ago,due){const st=lw[0],cur=lw[lw.length-1],gk=S.me.goalKg,show=S.me.wChart!==false;
  let prog='';
  if(gk&&Math.abs(st.kg-gk)>0.05){const total=st.kg-gk,done=st.kg-cur.kg,pc=Math.max(0,Math.min(100,done/total*100)),left=cur.kg-gk,lose=total>0;
@@ -602,7 +605,7 @@ function bind(){
  if($('vmine'))$('vmine').onclick=videosSheet;
  if($('vnext'))$('vnext').onclick=()=>{const D=dayOf(sel),P=vpool(),cur=P.indexOf(vidOf(sel,D)),nx=(cur+1)%P.length;setDay(D=>{D.vid=nx;D.acts.str=P[nx].min});playing=null;save();render()};
  if($('vown'))$('vown').onclick=()=>{setDay(D=>{D.vid='own';D.acts.str=30});playing=null;save();render()};
- if($('vshow'))$('vshow').onclick=()=>{setDay(D=>{delete D.vid;D.acts.str=vidOf(sel,D).min});save();render()};document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;render()});
+ if($('vshow'))$('vshow').onclick=()=>{setDay(D=>{delete D.vid;D.acts.str=vidOf(sel,D).min});save();render()};document.querySelectorAll('[data-wkgo]').forEach(b=>b.onclick=()=>{const n=+b.dataset.wkgo;sel=n?addD(sel,n):TODAY;if(sel>addD(TODAY,13))sel=addD(TODAY,13);render()});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;render()});
  $('prev').onclick=()=>{sel=addD(sel,-1);editAct=false;render()};$('next').onclick=()=>{sel=addD(sel,1);editAct=false;render()};
  if($('gotoday'))$('gotoday').onclick=()=>{sel=TODAY;render()};
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const id=b.dataset.act,c0=R(goals(sel).cal);
