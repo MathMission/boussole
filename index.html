@@ -569,7 +569,7 @@ function dayScore(k){if(!foodOf(k).length)return null;const G=goals(k),E=eatenOf
  return {sy,n,rank}}
 function dayText(k){const D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(k).burn,showM=M-G.cal>=20,sc=dayScore(k);
  const ccl=showM?(inK>M?'bad':inK>G.cal?'warn':'ok'):level(inK,G.cal,false);
- const dn=doneOf(k),ex=Object.entries(D.acts).map(([id,min])=>dn[id]==='done'?`👟 ${ACTS[id].n} ${min} min ✓`:dn[id]==='skip'?`⏸️ ${ACTS[id].n} ${min} min · skipped today, tomorrow's another day`:`${ACTS[id].n} ${min} min`).concat(['wu','cd'].filter(w=>dn[w]==='done').map(w=>`${MOB[w].ic} ${MOB[w].n} 5 min ✓`)).concat(((S.days[k]||{}).moved||[]).map(x=>`📅 ${ACTS[x.id].n} moved to ${parse(x.to).toLocaleDateString(undefined,{weekday:'short'})}`));
+ const dn=doneOf(k),ex=Object.entries(D.acts).map(([id,min])=>dn[id]==='done'?`👟 ${ACTS[id].n} ${min} min ✓`:dn[id]==='skip'?`⏸️ ${ACTS[id].n} ${min} min · skipped today, tomorrow's another day`:`${ACTS[id].n} ${min} min`).concat(['wu','cd','rd'].filter(w=>dn[w]==='done').map(w=>{const v=MOB[w].v[mobPick(k,w)];return `${MOB[w].ic} ${MOB[w].n} ${v[4]||5} min ✓`})).concat(((S.days[k]||{}).moved||[]).map(x=>`📅 ${ACTS[x.id].n} moved to ${parse(x.to).toLocaleDateString(undefined,{weekday:'short'})}`));
  const st=stepsOf(k),pct=(e,g)=>g>0?R(e/g*100)+'%':'';
  const row=(lab,e,g,lv,u,sym)=>`${sym} ${sqBar(e,g,lv)} ${lab} ${R(e).toLocaleString()}/${R(g).toLocaleString()}${u} · ${pct(e,g)}`;
  return [`${sc.rank} · ${sc.n}/5 · Boussole · ${parse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}`,
@@ -943,13 +943,18 @@ const MOB={wu:{ic:'🔥',n:'Warm-up',when:'Before your run',v:[
   ['52T5vTIviqc','5 Minute Post-Run Cooldown','The Run Experience','post-run stretches for runners'],
   ['yBjtlZnBkUs','5 Min. Hip Mobility Routine','mobility by julia reppel','opens the hips in every direction'],
   ['FzFsDBGpTeU','5 Min Ankle Stretches for Mobility','Journey to Mobility','feet and ankles'],
-  ['whf9pRHbH0o','5 Minute Stretching Routine','Strength Side','hips, ankles, shoulders and spine']]}};
+  ['whf9pRHbH0o','5 Minute Stretching Routine','Strength Side','hips, ankles, shoulders and spine']]},
+ rd:{ic:'🧘',n:'Runner mobility',when:'Rest day',v:[
+  ['vPC5KsOkNwc','20-Minute Runners Full Body Mobility Routine','Lisa Hart Fitness','full body, made for runners',20],
+  ['SZitsvjwP0U','Deep 20-Minute Lower Body Mobility','mobility by julia reppel','ankles, hips and lower back · no talking',20],
+  ['KDYrvWVdrlM','Hip Mobility Routine for Runners','Lone Wolf Vision','hips, made for runners',30],
+  ['M9q4K2JC9rA','Yoga for Runners & Cyclists','liveyoga','hamstrings, hips, ankles and feet',30]]}};
 const mobPick=(k,w)=>{const L=MOB[w].v,p=(S.mobv||{})[k+w];return p!=null?p%L.length:((parse(k)/864e5|0)+(w==='cd'?1:0))%L.length};
-function mobRow(k,w){const m=MOB[w],n=mobPick(k,w),[id,t,by,what]=m.v[n],on=doneOf(k)[w]==='done',past=k<=TODAY;
- return `<div class="mob${on?' on':''}"><button class="mthumb" data-mplay="${w}" aria-label="Play ${m.n.toLowerCase()} video"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span>▶</span></button><span class="n"><b>${on?'✓ ':''}${m.ic} ${m.n} · 5 min</b><small>${on?'Done 🙌':m.when+' · optional'}</small></span><button class="kc mini${on?' on':''}" data-wd="${w}" role="switch" aria-checked="${on}" aria-label="${m.n} done" ${past?'':'disabled style="opacity:.5"'}><span class="sw"><i></i></span></button></div>
+function mobRow(k,w){const m=MOB[w],n=mobPick(k,w),[id,t,by,what,mins=5]=m.v[n],on=doneOf(k)[w]==='done',past=k<=TODAY;
+ return `<div class="mob${on?' on':''}"><button class="mthumb" data-mplay="${w}" aria-label="Play ${m.n.toLowerCase()} video"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span>▶</span></button><span class="n"><b>${on?'✓ ':''}${m.ic} ${m.n} · ${mins} min</b><small>${on?'Done 🙌':m.when+' · optional'}</small></span><button class="kc mini${on?' on':''}" data-wd="${w}" role="switch" aria-checked="${on}" aria-label="${m.n} done" ${past?'':'disabled style="opacity:.5"'}><span class="sw"><i></i></span></button></div>
  ${mplay===k+w?`<div class="vframe" style="margin-top:8px"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="${esc(t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:''}
  <div class="vrow" style="margin:4px 2px 0"><span class="n"><small style="color:var(--muted)">${esc(t)} · ${esc(by)} · ${what} · video ${n+1} of ${m.v.length}</small></span><button class="linkbtn" data-mnext="${w}" style="white-space:nowrap">Another ↻</button></div>`}
-const WOMSG={wu:['Warmed up. Have a lovely run 🔥','Joints awake. Off you go 🔥'],cd:['Cool-down done. Your knees and hips thank you 🧊','Stretched and done. Nice care 🧊'],easy:['Run done. Every kilometre counts 👟','Run in the bank. Nice work 👟','Done! One more step toward your goal 👟'],long:["Long run done. That's the big one this week 💪",'Long run done. Refuel and rest well 💪'],hard:["Speed work done. That's how you get faster ⚡",'Intervals done. Strong work ⚡'],race:['Race done! So proud of you 🏅'],str:['Strength done. Future you says thanks 💪','Strong legs, strong runs 💪'],hiit:['Cardio done. Happy heart ❤️'],walk:['Walk done. Fresh air counts 🌳'],mob:['Stretching done. Your body says thank you 🧘']};
+const WOMSG={rd:['Mobility done. Rest days count too 🧘','Hips, knees and ankles say thank you 🧘'],wu:['Warmed up. Have a lovely run 🔥','Joints awake. Off you go 🔥'],cd:['Cool-down done. Your knees and hips thank you 🧊','Stretched and done. Nice care 🧊'],easy:['Run done. Every kilometre counts 👟','Run in the bank. Nice work 👟','Done! One more step toward your goal 👟'],long:["Long run done. That's the big one this week 💪",'Long run done. Refuel and rest well 💪'],hard:["Speed work done. That's how you get faster ⚡",'Intervals done. Strong work ⚡'],race:['Race done! So proud of you 🏅'],str:['Strength done. Future you says thanks 💪','Strong legs, strong runs 💪'],hiit:['Cardio done. Happy heart ❤️'],walk:['Walk done. Fresh air counts 🌳'],mob:['Stretching done. Your body says thank you 🧘']};
 const SKIPMSG=["Tomorrow's another day.","Consistency, not perfection.","Be patient with yourself.","Rest is part of training too."];
 const woAll=k=>{const a=Object.keys(dayOf(k).acts),d=doneOf(k);return a.length>0&&a.every(id=>d[id]==='done')};
 const shortDay=d=>d===addD(TODAY,1)?'tomorrow':d===TODAY?'today':parse(d).toLocaleDateString(undefined,{weekday:'long'});
@@ -960,7 +965,8 @@ function woRows(k,D){const d=doneOf(k),past=k<=TODAY,mv=((S.days[k]||{}).moved)|
   return `<button class="kc" data-wd="${id}" role="switch" aria-checked="false" ${past?'':'disabled style="opacity:.55;cursor:default"'}><span class="kct"><b>${nm}</b><small>${fr}${past?'Done? Slide when you finish.':'Planned for '+shortDay(k)+'.'}</small></span><span class="sw"><i></i></span></button><div class="woa">${past?`<button class="linkbtn" data-wsk="${id}">⏸️ Skip today</button>`:''}<button class="linkbtn" data-wmv="${id}">📅 Move to another day</button></div>`}).join('');
  const run=hasRun(k)&&!editAct;
  const mvn=mv.map(x=>`<p class="note" style="margin:8px 0 0">📅 ${ACTS[x.id].n} moved to ${shortDay(x.to)}.</p>`).join('');
- return (run?mobRow(k,'wu'):'')+rows+(run?mobRow(k,'cd'):'')+mvn}
+ const rest=!editAct&&!Object.keys(D.acts).length&&!offOf(k);
+ return (run?mobRow(k,'wu'):'')+rows+(run?mobRow(k,'cd'):'')+(rest?mobRow(k,'rd'):'')+mvn}
 function moveWoSheet(id){const k=sel,min=dayOf(k).acts[id],days=[...Array(7)].map((_,i)=>addD(k,i+1)).concat(k>TODAY?[addD(k,-1)].filter(x=>x>=TODAY):[]);
  openSheet(`<h3>Move ${ACTS[id].n.toLowerCase()}<button class="x" data-close aria-label="Close">✕</button></h3><p class="note">Pick the day you'll do it instead. It keeps its ${min} minutes.</p>
  ${days.map(d=>{const a=Object.entries(dayOf(d).acts);return `<button class="wday" data-to="${d}"><b>${d===addD(TODAY,1)?'Tomorrow':parse(d).toLocaleDateString(undefined,{weekday:'long'})}</b><span>${parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${a.length?a.map(([i,m])=>ACTS[i].n+' '+m+' min').join(' + '):'Rest day'}</span><i>›</i></button>`}).join('')}`);
