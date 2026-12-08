@@ -121,6 +121,8 @@ body,.card{transition:background-color .6s,color .6s,border-color .6s}
 body.night .card{border-color:#24335f}body.night .card.gold{border-color:#f0bf4c;box-shadow:0 0 14px rgba(246,196,69,.25)}body.night .btn:not(.ghost){color:#fff;background:#3d63d6}
 /* workout done: a gold check and edge, no colour flood */
 .card.gold{border:2px solid #f0bf4c;box-shadow:0 0 0 4px rgba(246,196,69,.14)}
+.tbadge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:13px;font-weight:700;vertical-align:middle;white-space:nowrap}
+.fsec{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.fh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;margin:0 0 6px}.fh small{color:var(--muted);font-weight:600;font-size:13px}
 .gbadge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffd76a,#f0b429);color:#3a2a00;font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
 /* kitchen's closed: food is locked until the switch is turned off */
 [data-closed="1"] [data-sec="food"] :is(.grip,.two-btn,#pmeal,#offon,.meals,#clr,[data-mv2],[data-sv],.step,.tr:not(.on),.fitem .x,.q1,#aday,#cday,#mmeal){display:none!important}
@@ -445,7 +447,30 @@ function render(){
 
  ${strip(k)}
  ${planCard(k)}
- <div class="card ${woAll(k)?'gold':''}" data-sec="exercise"><h2><span>${k===TODAY?"Today's workout":k===addD(TODAY,-1)?"Yesterday's workout":k===addD(TODAY,1)?"Tomorrow's workout":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s workout"}${woAll(k)?`<span class="gbadge">✓ ${Object.values(dayOf(k).acts).reduce((a,b)=>a+b,0)} min</span>`:''}</span><button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
+ ${offOf(k)?offCard(k):''}
+ <div class="card ${closedOf(k)?'closed':''}" data-sec="food"><h2><span>🍽️ Food${foodOf(k).length?`<span class="tbadge">${R(inK).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</span>`:''}</span><button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
+  <div class="cal">${closedOf(k)?'<span class="stamp" aria-hidden="true">✓</span>':''}<b style="color:${cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
+   <span class="sub ${cl}">calories · ${calSub}</span></div>
+  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}<span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar" style="position:relative"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}</div>`}
+  <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true),PL.p,level(E.p+PL.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c),PL.c,level(E.c+PL.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f),PL.f,level(E.f+PL.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true),PL.fib,level(E.fib+PL.fib,G.fib,true))}</div>
+  ${plK>0?(()=>{const T=inK+plK,d=T-G.cal;return `<p class="alc plan">📅 With your plan: <b>${R(T).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</b> ${Math.abs(d)<=G.cal*0.05?'✓ right on':d>0?`· ${R(d)} over`:`· ${R(-d)} short`}</p>`})():''}
+  ${(()=>{const tc=foodOf(k).filter(isTreat).reduce((a,x)=>a+kcal(x)*qty(x),0);return tc>0?`<p class="alc">🍬 Treats: <b>${R(tc)} cal</b> · ${R(tc/Math.max(1,inK)*100)}% of today's calories, already in your total</p>`:''})()}
+  ${E.al>0?`<p class="alc">🍷 Alcohol: <b>${drinks(E.al)}</b> · ${R(E.al*7)} cal, already in your calories</p>`:''}
+  ${foodOf(k).length?`<button class="kc ${closedOf(k)?'on':''}" id="kc" role="switch" aria-checked="${!!closedOf(k)}"><span class="kct"><b>${closedOf(k)?"🌙 Kitchen's closed":'Done eating for today?'}</b><small>${closedOf(k)?closedMsg(k):'Close the kitchen when you\'re finished'}</small></span><span class="sw"><i></i></span></button><p class="note klock">🔒 Food is locked for the night. Turn the switch off to add or change anything.</p>`:''}
+  <div class="two-btn"><button class="btn" id="add">+ Add food</button><button class="btn ghost" id="idea">What should I eat?</button></div>
+  <button class="btn ghost" id="pmeal" style="margin-top:8px">📅 ${mpOf(k).length?'Change my meal plan':'Plan my meals'}</button>
+  <button class="linkbtn" id="offon" style="margin-top:8px">🎉 Special event or day off? Turn off tracking for ${k===TODAY?'today':'this day'}</button>
+  ${(S.meals||[]).length?`<div class="meals"><span class="note">My meals:</span>${S.meals.map((m,i)=>`<button class="chip" data-meal="${i}">+ ${esc(m.n)}</button>`).join('')}</div>`:''}
+ 
+ ${mpOf(k).length?mealCard(k):''}
+ <div class="fsec"><h3 class="fh"><span>🍽️ Meals${L.length?` <small>· ${L.length} item${L.length>1?'s':''}</small>`:''}</span>${L.length?'<button class="linkbtn danger" id="clr">Remove all</button>':''}</h3>
+  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg" data-mgrp="${m}"><div class="mh"><span class="n"><b>${mealName(k,m)}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><button class="grip" data-dg="${i}" aria-label="Move ${esc(x.n)} to another meal">⠿</button><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q${qty(x)===1?' q1':''}">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
+  ${L.length?'<button class="btn ghost" id="aday" style="margin-top:12px">💬 Ask AI about this day</button><button class="btn ghost" id="cday" style="margin-top:8px">📋 Copy my day</button>':''}
+  ${(S.meals||[]).length?'<button class="linkbtn" id="mmeal" style="margin-top:6px">Manage my meals</button>':''}
+ </div>
+ </div>
+
+ <div class="card ${woAll(k)?'gold':''}" data-sec="exercise"><h2><span>🏃 Workout${woAll(k)?`<span class="gbadge">✓ ${Object.values(dayOf(k).acts).reduce((a,b)=>a+b,0)} min</span>`:''}</span><button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
   ${editAct?`<div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>`:''}
   ${!Object.keys(D.acts).length&&!raceDay(k)?'<div class="sess"><b>😴 Rest day</b><br>Rest, stretch or go for a walk. Recovery is part of training.</div>':''}
   ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`}return ''})()}
@@ -459,35 +484,12 @@ function render(){
   ${hasRun(k)?`<div class="mins"><span class="n">🕒 Run time<small class="stx">helps time your meals</small></span><input type="time" id="rtm" value="${runTime(k)}" style="width:auto;min-width:120px"></div>`:''}
  </div>
 
- <div class="card" data-sec="steps"><h2>👣 Steps</h2>
+ <div class="card" data-sec="steps"><h2><span>👣 Steps${D.steps!=null?`<span class="tbadge">${(+D.steps).toLocaleString()}</span>`:''}</span></h2>
   <div class="mins"><span class="n">Total<small class="stx">from your watch${runSteps(k)?` · run's ~${(runSteps(k)/1000).toFixed(1)}k taken off`:''}${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><input id="sti" class="stin" type="number" inputmode="numeric" min="0" max="60000" step="100" value="${stepsOf(k)}" aria-label="Steps"><button class="step" id="sp" aria-label="More steps">+</button></div>
   ${D.steps!=null?'<button class="linkbtn" id="sreset" style="min-height:30px;padding:0">I don\'t know: use my usual</button>':''}
  </div>
 
- ${offOf(k)?offCard(k):''}
- <div class="card ${closedOf(k)?'closed':''}" data-sec="food"><h2>Food goals<button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
-  <div class="cal">${closedOf(k)?'<span class="stamp" aria-hidden="true">✓</span>':''}<b style="color:${cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
-   <span class="sub ${cl}">calories · ${calSub}</span></div>
-  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}<span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar" style="position:relative"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}</div>`}
-  <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true),PL.p,level(E.p+PL.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c),PL.c,level(E.c+PL.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f),PL.f,level(E.f+PL.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true),PL.fib,level(E.fib+PL.fib,G.fib,true))}</div>
-  ${plK>0?(()=>{const T=inK+plK,d=T-G.cal;return `<p class="alc plan">📅 With your plan: <b>${R(T).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</b> ${Math.abs(d)<=G.cal*0.05?'✓ right on':d>0?`· ${R(d)} over`:`· ${R(-d)} short`}</p>`})():''}
-  ${(()=>{const tc=foodOf(k).filter(isTreat).reduce((a,x)=>a+kcal(x)*qty(x),0);return tc>0?`<p class="alc">🍬 Treats: <b>${R(tc)} cal</b> · ${R(tc/Math.max(1,inK)*100)}% of today's calories, already in your total</p>`:''})()}
-  ${E.al>0?`<p class="alc">🍷 Alcohol: <b>${drinks(E.al)}</b> · ${R(E.al*7)} cal, already in your calories</p>`:''}
-  ${foodOf(k).length?`<button class="kc ${closedOf(k)?'on':''}" id="kc" role="switch" aria-checked="${!!closedOf(k)}"><span class="kct"><b>${closedOf(k)?"🌙 Kitchen's closed":'Done eating for today?'}</b><small>${closedOf(k)?closedMsg(k):'Close the kitchen when you\'re finished'}</small></span><span class="sw"><i></i></span></button><p class="note klock">🔒 Food is locked for the night. Turn the switch off to add or change anything.</p>`:''}
-  <div class="two-btn"><button class="btn" id="add">+ Add food</button><button class="btn ghost" id="idea">What should I eat?</button></div>
-  <button class="btn ghost" id="pmeal" style="margin-top:8px">📅 ${mpOf(k).length?'Change my meal plan':'Plan my meals'}</button>
-  <button class="linkbtn" id="offon" style="margin-top:8px">🎉 Special event or day off? Turn off tracking for ${k===TODAY?'today':'this day'}</button>
-  ${(S.meals||[]).length?`<div class="meals"><span class="note">My meals:</span>${S.meals.map((m,i)=>`<button class="chip" data-meal="${i}">+ ${esc(m.n)}</button>`).join('')}</div>`:''}
- </div>
-
- ${mpOf(k).length?mealCard(k):''}
- <div class="card" data-sec="food"><h2>${k===TODAY?"Today's food":k===addD(TODAY,-1)?"Yesterday's food":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s food"}${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
-  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg" data-mgrp="${m}"><div class="mh"><span class="n"><b>${mealName(k,m)}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><button class="grip" data-dg="${i}" aria-label="Move ${esc(x.n)} to another meal">⠿</button><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q${qty(x)===1?' q1':''}">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
-  ${L.length?'<button class="btn ghost" id="aday" style="margin-top:12px">💬 Ask AI about this day</button><button class="btn ghost" id="cday" style="margin-top:8px">📋 Copy my day</button>':''}
-  ${(S.meals||[]).length?'<button class="linkbtn" id="mmeal" style="margin-top:6px">Manage my meals</button>':''}
- </div>
-
- <div class="card" data-sec="weight"><h2>Weight<button class="linkbtn" id="wbtn">Update</button></h2>
+ <div class="card" data-sec="weight"><h2><span>⚖️ Weight${lw.length?`<span class="tbadge">${wtTxt(lw[lw.length-1].kg)}</span>`:''}</span><button class="linkbtn" id="wbtn">Update</button></h2>
   ${lw.length?weightCard(lw,ago,due):'<p class="note">No weight yet. Your food goals use an estimate for now. Tap <b>Update</b> to add your weight, or hide this section in Settings.</p>'}
  </div>
  <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.${Object.values(S.me.hide||{}).some(Boolean)?'<br>Some sections are hidden. Show them in Settings (☰).':''}</footer>`;
@@ -547,7 +549,7 @@ function strip(k){const mon=monday(k),days=[...Array(7)].map((_,i)=>addD(mon,i))
  const rng=`${parse(mon).toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${parse(addD(mon,6)).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
  let streak=0;for(let i=0;;i++){const d=addD(TODAY,-i),x=dayStatus(d);if(x==='off')continue;if(x==='none'){if(i===0)continue;break}if(x==='bad'||x==='warn')break;streak++;if(i>400)break}
  const first=S.weights.map(w=>w.d).concat(Object.keys(S.food)).sort()[0]||TODAY,dayN=daysBetween(first,TODAY)+1;
- return `<div class="card strip" data-sec="progress"><div class="swk"><button class="linkbtn" data-wkgo="-7" aria-label="Previous week">‹</button><b>${thisWk?'This week':rng}</b>${thisWk?'':`<button class="linkbtn" data-wkgo="0" style="font-size:13px">This week</button>`}<button class="linkbtn" data-wkgo="7" aria-label="Next week" ${addD(mon,7)>addD(TODAY,13)?'disabled style="opacity:.3"':''}>›</button></div><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}${d>TODAY?' fut':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
+ return `<div class="card strip" data-sec="progress"><div class="swk"><button class="linkbtn" data-wkgo="-7" aria-label="Previous week">‹</button><b>📅 ${thisWk?'This week':rng}</b>${thisWk?'':`<button class="linkbtn" data-wkgo="0" style="font-size:13px">This week</button>`}<button class="linkbtn" data-wkgo="7" aria-label="Next week" ${addD(mon,7)>addD(TODAY,13)?'disabled style="opacity:.3"':''}>›</button></div><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}${d>TODAY?' fut':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
  <p class="note" style="margin:8px 0 0;text-align:center">Day ${dayN} · ${past.length?`<b>${good} of ${past.length-offs} day${past.length-offs===1?'':'s'}</b> on track ${thisWk?'this week':'that week'}`:'Coming up'}${streak>1?` · ${streak}-day streak 🔥`:''}</p>${cheer(k)}</div>`}
 function weightCard(lw,ago,due){const st=lw[0],cur=lw[lw.length-1],gk=S.me.goalKg,show=S.me.wChart!==false;
  let prog='';
@@ -740,7 +742,7 @@ function videosSheet(){const V=S.vids||[];
 
 /* ---------- plan my meals ---------- */
 function mealCard(k){const L=mpOf(k),groups=mealOrder(k).map(m=>[m,L.map((x,i)=>[x,i]).filter(([x])=>x.m===m)]).filter(([,g])=>g.length);
- return `<div class="card" data-sec="food"><h2>📅 Planned meals<button class="linkbtn danger" id="mpclr">Clear</button></h2>
+ return `<div class="fsec"><h3 class="fh"><span>📅 Planned meals</span><button class="linkbtn danger" id="mpclr">Clear</button></h3>
  <p class="note" style="margin:-4px 0 6px">Not counted until you tap <b>I ate this</b>. Change amounts first if you need to.</p>
  <button class="btn ghost" id="mpask" style="margin:4px 0 6px">💬 Ask AI about my plan</button>
  ${(()=>{const nowH=new Date().getHours()+new Date().getMinutes()/60;window._next=k===TODAY?(groups.find(([m])=>mealHour(k,m)>=nowH-1)||[])[0]:null;return ''})()}
@@ -1078,7 +1080,7 @@ function planCard(k){const mon=monday(k),p=planInfo(k),days=ORDER.map(i=>addD(mo
  const W=week(),wr=W.filter(d=>Object.keys(d).some(id=>ACTS[id]&&ACTS[id].run)).length,ws=W.filter(d=>d.str).length;
  const RM=raceMap(),later=RM&&!rd&&k<RM.start?` · then your ${esc(S.race.name)} plan from ${short(RM.start)}`:'';
  const sub=rd?`${days.filter(d=>(RM.m[d]||[]).some(x=>RTYPE[x.t]&&x.t!=='cross')).length} runs · ${Math.max(0,daysBetween(TODAY,RM.end))} days to the race`:(p?`${p.row[0]} runs · long run ${p.row[1]} min · 2 strength${p.row[3]&&p.row[3]!=='5 km test'?' · '+p.row[3]:''}${p.row[3]==='5 km test'?' · 5 km test week':''}`:`${wr?wr+' run'+(wr>1?'s':'')+' · ':''}${ws} strength · tap a day to open it`)+later;
- return `<div class="card" data-sec="plan"><h2><span><small class="plab">Your current plan</small>${title}</span><button class="linkbtn" id="pchg">View / change plans</button></h2><p class="note" style="margin:-4px 0 10px">${short(mon)} – ${short(addD(mon,6))} · ${sub}</p>
+ return `<div class="card" data-sec="plan"><h2><span>${title}</span><button class="linkbtn" id="pchg">View / change plans</button></h2><p class="note" style="margin:-4px 0 10px">${short(mon)} – ${short(addD(mon,6))} · ${sub}</p>
  <div class="wk7">${days.map(d=>{const a=dayOf(d).acts,ids=Object.keys(a);return `<button data-pgo="${d}" class="${d===k?'sel':''} ${d===TODAY?'today':''}" aria-label="${dayLabel(d)}: ${ids.length?ids.map(id=>ACTS[id]?ACTS[id].n:id).join(' and '):'rest'}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><span>${ids.length?ids.map(id=>EMO[id]||'•').join(''):'😴'}</span><em>${ids.length?ids.reduce((t,id)=>t+a[id],0)+"'":''}</em></button>`}).join('')}</div></div>`}
 function planSheet(first){const on=mode(),thisMon=monday(TODAY);
  const cur=S.plan?Math.floor(daysBetween(S.plan.start,TODAY)/7):-1,P=PLANS[on];
