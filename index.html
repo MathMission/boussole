@@ -149,6 +149,9 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 .mob.on{background:linear-gradient(135deg,#1b2a5a,#2d3f86);border-color:#2d3f86;color:#fff}.mob.on small{color:#c8d3ff}
 .mthumb{position:relative;flex:none;width:72px;aspect-ratio:16/9;border:0;padding:0;border-radius:8px;overflow:hidden;background:#000;cursor:pointer}.mthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .mthumb span{position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:50%;background:rgba(31,95,209,.92);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding-left:2px}
+.mobf{margin-top:10px;border:1px dashed var(--line);border-radius:14px;padding:2px 10px;background:none}.mobf.open{border-style:solid;background:var(--bg);padding-bottom:10px}
+.mobh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;padding:0}.mobh span{flex:1}.mobh small{color:var(--muted);font-size:12.5px}.mobh i{font-style:normal;color:var(--accent);font-size:16px}
+.mobf .vthumb,.mobf .vframe{margin-top:4px}
 .kc.mini{width:auto;margin:0;padding:0;border:0;background:none!important;flex:none}
 .kc.mini.on .sw{background:#f6c445}.kc.mini.on .sw i{left:25px}
 .klock{display:none}[data-closed="1"] .klock{display:block;text-align:center;margin:10px 0 0}
@@ -441,6 +444,7 @@ function render(){
   ${raceDay(k)?'':(()=>{const p=planDay(k);return p?`<p class="note" style="margin:8px 0 0">${p.note?'<b>'+esc(p.note)+'</b><br>':''}${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`:`<p class="note" style="margin:8px 0 0">${D.guess?'':''}<button class="linkbtn" id="wk" style="min-height:0;padding:0">My week ✎</button></p>`})()}
   ${raceDay(k)||(planDay(k)||{}).note?.startsWith('5 km test')?'':Object.entries(D.acts).filter(([id])=>RUNHOW[id]).map(([id,m])=>{const x=RUNHOW[id](m);return `<div class="sess"><b>${esc(x.title)}</b><br>${esc(x.det)}<br><i>${esc(x.tip)}</i></div>`}).join('')}
   ${raceDay(k)?'':Object.keys(D.acts).filter(id=>HOW[id]).map(id=>`<details class="how"${Object.keys(D.acts).length===1?' open':''}><summary>${HOW[id][0]}: how to do it</summary><p>${HOW[id][1]}</p></details>`).join('')}
+  ${!editAct&&Object.keys(liveActs(k)).length?mobFold(k,'wu'):''}
   ${D.acts.str?vidCard(k,D):''}
   ${editAct?'':woRows(k,D)}
   ${editAct?Object.entries(D.acts).map(([id,min])=>`<div class="mins"><span class="n">${ACTS[id].n}</span><button class="step" data-mm="${id}" aria-label="Less time">−</button><label class="mn"><input type="number" inputmode="numeric" min="5" max="300" data-mi="${id}" value="${min}" aria-label="${ACTS[id].n} minutes"> min</label><button class="step" data-mp="${id}" aria-label="More time">+</button></div>`).join(''):''}
@@ -934,12 +938,12 @@ function readProfile(p){const ag=+$('ag').value,st=+$('st').value;const ht=p.uni
 /* ---------- workouts: done ✓, skipped ⏸️ (no guilt), or moved 📅 ---------- */
 let justDone=false,mplay=null;
 /* optional 5-minute follow-alongs on run days: knees, hips and ankles */
-const MOB={wu:{ic:'🔥',n:'Warm-up',when:'Before your run',v:[
+const MOB={wu:{ic:'🔥',n:'Warm-up',when:'Before your workout',v:[
   ['F7nY1Tl7qd8','5-Minute Running Warm-Up','nourishmovelove','ankles, knees and hips: tib raises, ankle rolls, knee hugs, leg swings, high-knee skips'],
   ['98jrkHkOfsM','5 min lower body mobility routine','Vicky Plamenova','hip and ankle mobility drills'],
   ['vD5zKJ6ZTDU','5 Minute Morning Mobility Routine','Primal Mobility','hips, ankles, spine and shoulders'],
   ['Bpsoqk8v_bE','5 Minute Daily Mobility Workout','Lucy Wyndham-Read','all standing, every major joint']]},
- cd:{ic:'🧊',n:'Cool-down',when:'After your run',v:[
+ cd:{ic:'🧊',n:'Cool-down',when:'After your workout',v:[
   ['52T5vTIviqc','5 Minute Post-Run Cooldown','The Run Experience','post-run stretches for runners'],
   ['yBjtlZnBkUs','5 Min. Hip Mobility Routine','mobility by julia reppel','opens the hips in every direction'],
   ['FzFsDBGpTeU','5 Min Ankle Stretches for Mobility','Journey to Mobility','feet and ankles'],
@@ -950,6 +954,12 @@ const MOB={wu:{ic:'🔥',n:'Warm-up',when:'Before your run',v:[
   ['KDYrvWVdrlM','Hip Mobility Routine for Runners','Lone Wolf Vision','hips, made for runners',30],
   ['M9q4K2JC9rA','Yoga for Runners & Cyclists','liveyoga','hamstrings, hips, ankles and feet',30]]}};
 const mobPick=(k,w)=>{const L=MOB[w].v,p=(S.mobv||{})[k+w];return p!=null?p%L.length:((parse(k)/864e5|0)+(w==='cd'?1:0))%L.length};
+let mopen=new Set();
+/* warm-up / cool-down: folded by default, no switch; open to see the video */
+function mobFold(k,w){const m=MOB[w],n=mobPick(k,w),[id,t,by,what]=m.v[n],op=mopen.has(k+w);
+ return `<div class="mobf${op?' open':''}"><button class="mobh" data-mopen="${w}" aria-expanded="${op}"><span>${m.ic} <b>${m.n}</b> · 5 min <small>optional</small></span><i aria-hidden="true">${op?'▾':'▸'}</i></button>
+ ${op?`${mplay===k+w?`<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="${esc(t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<button class="vthumb" data-mplay="${w}" aria-label="Play ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span>▶</span></button>`}
+ <div class="vrow" style="margin:6px 2px 0"><span class="n"><small style="color:var(--muted)">${esc(t)} · ${esc(by)} · ${what} · video ${n+1} of ${m.v.length}</small></span><button class="linkbtn" data-mnext="${w}" style="white-space:nowrap">Another ↻</button></div>`:''}</div>`}
 function mobRow(k,w){const m=MOB[w],n=mobPick(k,w),[id,t,by,what,mins=5]=m.v[n],on=doneOf(k)[w]==='done',past=k<=TODAY;
  return `<div class="mob${on?' on':''}"><button class="mthumb" data-mplay="${w}" aria-label="Play ${m.n.toLowerCase()} video"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span>▶</span></button><span class="n"><b>${on?'✓ ':''}${m.ic} ${m.n} · ${mins} min</b><small>${on?'Done 🙌':m.when+' · optional'}</small></span><button class="kc mini${on?' on':''}" data-wd="${w}" role="switch" aria-checked="${on}" aria-label="${m.n} done" ${past?'':'disabled style="opacity:.5"'}><span class="sw"><i></i></span></button></div>
  ${mplay===k+w?`<div class="vframe" style="margin-top:8px"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="${esc(t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:''}
@@ -963,10 +973,10 @@ function woRows(k,D){const d=doneOf(k),past=k<=TODAY,mv=((S.days[k]||{}).moved)|
   if(st==='done')return `<button class="kc on" data-wd="${id}" role="switch" aria-checked="true"><span class="kct"><b>✓ ${nm}</b><small>${fr}Done 👟</small></span><span class="sw"><i></i></span></button>`;
   if(st==='skip')return `<div class="wo"><button class="wck sk" data-wu="${id}" aria-label="Skipped. Tap to undo">⏸️</button><span class="n"><b>${nm}</b><small>Skipped today. ${SKIPMSG[(parse(k)/864e5|0)%SKIPMSG.length]} Your food goal leaves it out. <button class="linkbtn" data-wu="${id}" style="min-height:0;padding:0">Undo</button></small></span></div>`;
   return `<button class="kc" data-wd="${id}" role="switch" aria-checked="false" ${past?'':'disabled style="opacity:.55;cursor:default"'}><span class="kct"><b>${nm}</b><small>${fr}${past?'Done? Slide when you finish.':'Planned for '+shortDay(k)+'.'}</small></span><span class="sw"><i></i></span></button><div class="woa">${past?`<button class="linkbtn" data-wsk="${id}">⏸️ Skip today</button>`:''}<button class="linkbtn" data-wmv="${id}">📅 Move to another day</button></div>`}).join('');
- const run=hasRun(k)&&!editAct;
+ const run=Object.keys(liveActs(k)).length>0&&!editAct;
  const mvn=mv.map(x=>`<p class="note" style="margin:8px 0 0">📅 ${ACTS[x.id].n} moved to ${shortDay(x.to)}.</p>`).join('');
  const rest=!editAct&&!Object.keys(D.acts).length&&!offOf(k);
- return (run?mobRow(k,'wu'):'')+rows+(run?mobRow(k,'cd'):'')+(rest?mobRow(k,'rd'):'')+mvn}
+ return rows+(run?mobFold(k,'cd'):'')+(rest?mobRow(k,'rd'):'')+mvn}
 function moveWoSheet(id){const k=sel,min=dayOf(k).acts[id],days=[...Array(7)].map((_,i)=>addD(k,i+1)).concat(k>TODAY?[addD(k,-1)].filter(x=>x>=TODAY):[]);
  openSheet(`<h3>Move ${ACTS[id].n.toLowerCase()}<button class="x" data-close aria-label="Close">✕</button></h3><p class="note">Pick the day you'll do it instead. It keeps its ${min} minutes.</p>
  ${days.map(d=>{const a=Object.entries(dayOf(d).acts);return `<button class="wday" data-to="${d}"><b>${d===addD(TODAY,1)?'Tomorrow':parse(d).toLocaleDateString(undefined,{weekday:'long'})}</b><span>${parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${a.length?a.map(([i,m])=>ACTS[i].n+' '+m+' min').join(' + '):'Rest day'}</span><i>›</i></button>`}).join('')}`);
@@ -982,6 +992,7 @@ function bindWo(){
  document.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>{setSt(b.dataset.wu,null);save();render()});
  document.querySelectorAll('[data-wmv]').forEach(b=>b.onclick=()=>moveWoSheet(b.dataset.wmv));
  document.querySelectorAll('[data-mplay]').forEach(b=>b.onclick=()=>{const v=sel+b.dataset.mplay;mplay=mplay===v?null:v;render()});
+ document.querySelectorAll('[data-mopen]').forEach(b=>b.onclick=()=>{const v=sel+b.dataset.mopen;mopen.has(v)?mopen.delete(v):mopen.add(v);if(!mopen.has(v)&&mplay===v)mplay=null;render()});
  document.querySelectorAll('[data-mnext]').forEach(b=>b.onclick=()=>{const w=b.dataset.mnext;S.mobv=S.mobv||{};S.mobv[sel+w]=mobPick(sel,w)+1;if(mplay===sel+w)mplay=null;save();render()})}
 
 /* ---------- drag one food to another meal (or tap the grip to pick) ---------- */
