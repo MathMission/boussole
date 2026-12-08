@@ -3,7 +3,7 @@
 <title>Boussole</title>
 <!-- Boussole: a runner's daily food compass. MIT licence. Data stays in this browser (localStorage). No server. -->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F2F5FA,#10141c);--card:light-dark(#fff,#1a2130);--ink:light-dark(#152033,#e6ecf6);--muted:light-dark(#5a6780,#9aa8c0);--line:light-dark(#DCE3EF,#2b3548);--accent:light-dark(#1F5FD1,#6EA2FF);--on-accent:light-dark(#fff,#0b1426);--track:light-dark(#DFE8F7,#26324a);--chip:light-dark(#E8EEF8,#232d40);--ok:light-dark(#1E8E5A,#5fd39b);--warn:light-dark(#D99A00,#f2c14e);--bad:light-dark(#D23B2F,#ff7b70);--rest:light-dark(#3FA7E8,#7cc6f5);--goal:light-dark(#1F5FD1,#6EA2FF);--mt:light-dark(#8A4FD8,#C39BFF)}
+:root{color-scheme:light dark;--gold:light-dark(#e6a417,#f6c445);--goldtx:light-dark(#9a6a00,#f6c445);--bg:light-dark(#F2F5FA,#10141c);--card:light-dark(#fff,#1a2130);--ink:light-dark(#152033,#e6ecf6);--muted:light-dark(#5a6780,#9aa8c0);--line:light-dark(#DCE3EF,#2b3548);--accent:light-dark(#1F5FD1,#6EA2FF);--on-accent:light-dark(#fff,#0b1426);--track:light-dark(#DFE8F7,#26324a);--chip:light-dark(#E8EEF8,#232d40);--ok:light-dark(#1E8E5A,#5fd39b);--warn:light-dark(#D99A00,#f2c14e);--bad:light-dark(#D23B2F,#ff7b70);--rest:light-dark(#3FA7E8,#7cc6f5);--goal:light-dark(#1F5FD1,#6EA2FF);--mt:light-dark(#8A4FD8,#C39BFF)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -29,7 +29,7 @@ h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;ali
 .cal .sub.warn{color:var(--warn);font-weight:600}.cal .sub.bad{color:var(--bad);font-weight:600}
 .rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}
 .rings svg{width:100%;max-width:88px;display:block;margin:0 auto}
-.rl{font-size:14px;font-weight:600;margin-top:4px}.rs{font-size:12px;color:var(--muted)}.rs.warn{color:var(--warn);font-weight:600}.rs.bad{color:var(--bad);font-weight:600}.rs.ok{color:var(--ok);font-weight:600}
+.rl{font-size:14px;font-weight:600;margin-top:4px}.rs{font-size:12px;color:var(--muted)}.rs.warn{color:var(--warn);font-weight:600}.rs.bad{color:var(--bad);font-weight:600}.rs.ok{color:var(--goldtx);font-weight:600}
 .bar{height:8px;border-radius:9px;background:var(--track);overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
 .bar.m{position:relative;overflow:visible;margin-bottom:4px}.bar.m i{max-width:100%}.bar .tk{position:absolute;top:-5px;width:3px;height:18px;margin-left:-1.5px;background:var(--goal);border-radius:2px}.bar .tk.mt{background:var(--mt)}
 .blg{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 14px}.blg span:last-child{text-align:right}.blg .lg{color:var(--goal);font-weight:600}.blg .lm{color:var(--mt);font-weight:600}
@@ -115,12 +115,14 @@ textarea{min-height:110px;resize:vertical;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.glow .stamp,.glow .rings svg{animation:none}.sw i,.kc{transition:none}}
 /* kitchen's closed: the food cards turn to night */
 /* kitchen's closed: the whole app turns to night (midnight blue, a few stars) */
-body.night{color-scheme:dark;--ink:#eaf0ff;--muted:#9fabd2;--card:#141d3a;--chip:#1d2a52;--line:#2a3a6c;--track:#24335f;--bg:#0b1226;--accent:#7fa2ff;--on-accent:#0b1226;--goal:#a9c0ff;--ok:#6fdca5;--warn:#f6c445;--bad:#ff8b80;
+body.night{color-scheme:dark;--gold:#f6c445;--goldtx:#f6c445;--ink:#eaf0ff;--muted:#9fabd2;--card:#141d3a;--chip:#1d2a52;--line:#2a3a6c;--track:#24335f;--bg:#0b1226;--accent:#7fa2ff;--on-accent:#0b1226;--goal:#a9c0ff;--ok:#6fdca5;--warn:#f6c445;--bad:#ff8b80;
  background:radial-gradient(1.5px 1.5px at 12% 6%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 78% 3%,#fffa 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 14%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 33% 2%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 58% 10%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 6% 40%,#fff5 50%,transparent 51%),radial-gradient(1.5px 1.5px at 95% 55%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 4% 80%,#fff5 50%,transparent 51%),linear-gradient(180deg,#0a1124,#0e1730 50%,#0b1226) fixed}
 body,.card{transition:background-color .6s,color .6s,border-color .6s}
 body.night .card{border-color:#24335f}body.night .card.gold{border-color:#f0bf4c;box-shadow:0 0 14px rgba(246,196,69,.25)}body.night .btn:not(.ghost){color:#fff;background:#3d63d6}
 /* workout done: a gold check and edge, no colour flood */
 .card.gold{border:2px solid #f0bf4c;box-shadow:0 0 0 4px rgba(246,196,69,.14)}
+.sbar{height:10px;border-radius:9px;background:var(--track);overflow:hidden;margin:2px 0 0}.sbar i{display:block;height:100%;border-radius:9px;transition:width .4s}
+.sd i.gold{background:radial-gradient(circle at 35% 30%,#ffe9a8,#f0b429 60%,#c98a00)!important;box-shadow:0 0 6px rgba(246,196,69,.6)}
 .tbadge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:13px;font-weight:700;vertical-align:middle;white-space:nowrap}
 .fsec{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.fh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;margin:0 0 6px}.fh small{color:var(--muted);font-weight:600;font-size:13px}
 .gbadge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffd76a,#f0b429);color:#3a2a00;font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
@@ -394,7 +396,7 @@ const kcal=e=>e.p*4+e.c*4+e.f*9+(e.al||0)*7; /* alcohol: 7 cal per gram, its own
 const DRINK=13.6; /* grams of alcohol in one standard drink (Canada) */
 const drinks=g=>{const d=R(g/DRINK*2)/2;return d+' drink'+(d===1?'':'s')};
 /* over-colour rule: up to 10% over = yellow, more = red. Protein and fibre are "reach at least" goals: green when reached. */
-const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return r>=1?'ok':'';const tol=Math.max(g*0.05,3);return r>=0.95&&e-g<=tol?'ok':r>1.1?'bad':r>1?'warn':''}; /* carbs/fat: from 95% of the goal up to 5% or 3 g over (whichever is more) is spot on */
+const level=(e,g,atLeast)=>{if(g<=0)return '';const r=e/g;if(atLeast)return R(e)>=R(g)?'ok':'';const tol=Math.max(g*0.05,3);return r>=0.95&&e-g<=tol?'ok':r>1.1?'bad':r>1?'warn':''}; /* carbs/fat: from 95% of the goal up to 5% or 3 g over (whichever is more) is spot on */
 const COL={'':'var(--accent)',ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
 
 /* ---------- units ---------- */
@@ -415,13 +417,19 @@ function copyText(t,btn,errEl){const ok=()=>{if(btn){btn.textContent='Copied ✓
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,legacy);else legacy()}catch(e){legacy()}}
 const aiBtns=t=>`<div class="two-btn" style="margin-top:8px"><a class="btn" href="https://claude.ai/new?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Ask Claude ↗</a><a class="btn" href="https://chatgpt.com/?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Ask ChatGPT ↗</a></div><p class="note" style="margin:6px 2px 0">Opens with the prompt already typed. Another AI app? Tap the prompt to copy it.</p>`;
 
-function ring(e,g,label,lv,pl,lvT){const fr=g>0?Math.min(e/g,1):0,c=COL[lv];pl=pl||0;
+/* golden day: all four rings on target and calories within 5% of the goal */
+const goldDay=k=>{if(!foodOf(k).length||offOf(k))return false;const G=goals(k),E=eatenOf(k),ok=(e,g,a)=>level(e,g,a)==='ok'||(!a&&g>0&&e>=g*0.95&&level(e,g,a)==='');return ok(E.p,G.p,true)&&ok(E.c,G.c)&&ok(E.f,G.f)&&ok(E.fib,G.fib,true)&&Math.abs(kcal(E)-G.cal)<=G.cal*0.05};
+/* a few calories over (2% or 25, whichever is more) still counts as on goal */
+const calTol=g=>Math.max(g*0.02,25);
+const stepGoal=()=>S.me.stepGoal||10000;
+const stepsGold=k=>{const D=S.days[k]||{};return D.steps!=null&&+D.steps>=stepGoal()};
+function ring(e,g,label,lv,pl,lvT){const fr=g>0?Math.min(e/g,1):0,c=lv==='ok'?'var(--gold)':COL[lv];pl=pl||0;
  /* a plan within 5% of a goal counts as spot on (1 g over isn't a problem) */
  if(pl>0&&g>0){const T=e+pl;if(Math.abs(T-g)<=g*0.05||(lvT==='ok'))lvT='ok';else if(T<g)lvT=''}
- const ghost=pl>0&&g>0?(()=>{const a1=fr*226.2,a2=Math.max(0,Math.min((e+pl)/g,1)*226.2-a1);return a2>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${COL[lvT]}" stroke-opacity=".35" stroke-width="8" stroke-dasharray="0 ${a1.toFixed(1)} ${a2.toFixed(1)} 400" transform="rotate(-90 44 44)"/>`:''})():'';
+ const ghost=pl>0&&g>0?(()=>{const a1=fr*226.2,a2=Math.max(0,Math.min((e+pl)/g,1)*226.2-a1);return a2>0?`<circle cx="44" cy="44" r="36" fill="none" stroke="${lvT==='ok'?'var(--gold)':COL[lvT]}" stroke-opacity=".35" stroke-width="8" stroke-dasharray="0 ${a1.toFixed(1)} ${a2.toFixed(1)} 400" transform="rotate(-90 44 44)"/>`:''})():'';
  if(pl>0){const T=e+pl;return ringSvg(e,g,label,fr,c,lv,ghost,`with plan ${R(T)}g${lvT==='ok'?' ✓':lvT?' ⚠':''}`,lvT)}
  /* carbs and fat are limits: landing within 5% under the goal counts as spot on */
- if(!lv&&g>0&&label!=='Protein'&&label!=='Fibre'&&e>=g*0.95)return ringSvg(e,g,label,fr,c,lv,'',`Goal reached ✓`,'ok');
+ if(!lv&&g>0&&label!=='Protein'&&label!=='Fibre'&&e>=g*0.95)return ringSvg(e,g,label,fr,'var(--gold)','ok','',`Goal reached ✓`,'ok');
  const left=R(g)-R(e),sub=lv==='warn'||lv==='bad'?`${-left}g over`:lv==='ok'?(-left>0?`${-left}g extra ✓`:'Goal reached ✓'):`${Math.max(left,0)}g left`;
  return ringSvg(e,g,label,fr,c,lv,'',sub,lv)}
 function ringSvg(e,g,label,fr,c,lv,ghost,sub,slv){
@@ -435,7 +443,7 @@ function render(){
  const k=sel,D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E);
  /* maintenance = what you burn today (from weight, height, age, steps and exercise). Shown when the goal is a deficit:
     green up to the goal, yellow between goal and maintenance (still a deficit), red only above maintenance. */
- const M=auto(k).burn,showM=M-G.cal>=20,cl=showM?(inK>M?'bad':inK>G.cal?'warn':'ok'):level(inK,G.cal,false);
+ const M=auto(k).burn,showM=M-G.cal>=20,cl=showM?(inK>M?'bad':inK>G.cal+calTol(G.cal)?'warn':'ok'):level(inK,G.cal,false);
  const bmax=showM?Math.max(M,inK)*1.04:G.cal,pc=x=>(bmax?Math.min(100,x/bmax*100):0).toFixed(1);
  const PL=sumOf(mpOf(k)),plK=kcal(PL);
  const calSub=inK<=G.cal?R(G.cal-inK).toLocaleString()+' left':R(inK-G.cal).toLocaleString()+' over goal'+(showM?' · '+(inK<=M?R(M-inK).toLocaleString()+' under maintenance':R(inK-M).toLocaleString()+' over maintenance'):'');
@@ -448,10 +456,10 @@ function render(){
  ${strip(k)}
  ${planCard(k)}
  ${offOf(k)?offCard(k):''}
- <div class="card ${closedOf(k)?'closed':''}" data-sec="food"><h2><span>🍽️ Food${foodOf(k).length?`<span class="tbadge">${R(inK).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</span>`:''}</span><button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
-  <div class="cal">${closedOf(k)?'<span class="stamp" aria-hidden="true">✓</span>':''}<b style="color:${cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
+ <div class="card ${closedOf(k)?'closed':''} ${goldDay(k)?'gold':''}" data-sec="food"><h2><span>🍽️ Food${foodOf(k).length?`<span class="${goldDay(k)?'gbadge':'tbadge'}">${goldDay(k)?'✓ ':''}${R(inK).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</span>`:''}</span><button class="linkbtn" id="edit">${G.own?'My own goals ✎':'Edit'}</button></h2>
+  <div class="cal">${closedOf(k)?'<span class="stamp" aria-hidden="true">✓</span>':''}<b style="color:${goldDay(k)?'var(--gold)':cl?COL[cl]:'inherit'}">${R(inK).toLocaleString()}</b> <span class="of">/ ${R(G.cal).toLocaleString()}</span>
    <span class="sub ${cl}">calories · ${calSub}</span></div>
-  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}<span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar" style="position:relative"><i style="width:${pc(inK)}%;background:${COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}</div>`}
+  ${showM?`<div class="bar m" role="img" aria-label="${R(inK)} calories eaten, goal ${R(G.cal)}, maintenance about ${R(M)}"><i style="width:${pc(inK)}%;background:${goldDay(k)?'var(--gold)':COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}<span class="tk" style="left:${pc(G.cal)}%"></span><span class="tk mt" style="left:${pc(M)}%"></span></div><div class="blg"><span class="lg">▎Goal ${R(G.cal).toLocaleString()}</span><span class="lm">▎Maintenance ≈ ${R(M).toLocaleString()}</span></div>`:`<div class="bar" style="position:relative"><i style="width:${pc(inK)}%;background:${goldDay(k)?'var(--gold)':COL[cl]}"></i>${plK>0?`<b class="gh" style="left:${pc(inK)}%;width:${Math.max(0,pc(inK+plK)-pc(inK)).toFixed(1)}%"></b>`:''}</div>`}
   <div class="rings">${ring(E.p,G.p,'Protein',level(E.p,G.p,true),PL.p,level(E.p+PL.p,G.p,true))}${ring(E.c,G.c,'Carbs',level(E.c,G.c),PL.c,level(E.c+PL.c,G.c))}${ring(E.f,G.f,'Fat',level(E.f,G.f),PL.f,level(E.f+PL.f,G.f))}${ring(E.fib,G.fib,'Fibre',level(E.fib,G.fib,true),PL.fib,level(E.fib+PL.fib,G.fib,true))}</div>
   ${plK>0?(()=>{const T=inK+plK,d=T-G.cal;return `<p class="alc plan">📅 With your plan: <b>${R(T).toLocaleString()} / ${R(G.cal).toLocaleString()} cal</b> ${Math.abs(d)<=G.cal*0.05?'✓ right on':d>0?`· ${R(d)} over`:`· ${R(-d)} short`}</p>`})():''}
   ${(()=>{const tc=foodOf(k).filter(isTreat).reduce((a,x)=>a+kcal(x)*qty(x),0);return tc>0?`<p class="alc">🍬 Treats: <b>${R(tc)} cal</b> · ${R(tc/Math.max(1,inK)*100)}% of today's calories, already in your total</p>`:''})()}
@@ -484,7 +492,8 @@ function render(){
   ${hasRun(k)?`<div class="mins"><span class="n">🕒 Run time<small class="stx">helps time your meals</small></span><input type="time" id="rtm" value="${runTime(k)}" style="width:auto;min-width:120px"></div>`:''}
  </div>
 
- <div class="card" data-sec="steps"><h2><span>👣 Steps${D.steps!=null?`<span class="tbadge">${(+D.steps).toLocaleString()}</span>`:''}</span></h2>
+ <div class="card ${stepsGold(k)?'gold':''}" data-sec="steps"><h2><span>👣 Steps${D.steps!=null?`<span class="${stepsGold(k)?'gbadge':'tbadge'}">${stepsGold(k)?'✓ ':''}${(+D.steps).toLocaleString()}</span>`:''}</span></h2>
+  ${(()=>{const n=stepsOf(k),g=stepGoal(),pc=Math.min(100,n/g*100),gd=stepsGold(k);return `<div class="sbar"><i style="width:${pc.toFixed(1)}%;background:${gd?'var(--gold)':'var(--accent)'}"></i></div><p class="note" style="margin:4px 0 6px;display:flex;justify-content:space-between"><span>${gd?'<b style="color:var(--goldtx)">Goal reached ✓</b>':D.steps==null?'Type your total when you have it':`${(g-n).toLocaleString()} to go`}</span><button class="linkbtn" id="sgoal" style="min-height:0;padding:0">Goal ${g.toLocaleString()} ✎</button></p>`})()}
   <div class="mins"><span class="n">Total<small class="stx">from your watch${runSteps(k)?` · run's ~${(runSteps(k)/1000).toFixed(1)}k taken off`:''}${D.steps==null?' · '+(S.me.stepsUnknown?'estimate':'your usual'+([0,6].includes(parse(k).getDay())?' weekend':'')):''}</small></span><button class="step" id="sm" aria-label="Fewer steps">−</button><input id="sti" class="stin" type="number" inputmode="numeric" min="0" max="60000" step="100" value="${stepsOf(k)}" aria-label="Steps"><button class="step" id="sp" aria-label="More steps">+</button></div>
   ${D.steps!=null?'<button class="linkbtn" id="sreset" style="min-height:30px;padding:0">I don\'t know: use my usual</button>':''}
  </div>
@@ -523,8 +532,8 @@ function offSheet(){let t='event';const mon=monday(sel),others=[...Array(7)].map
 const closedOf=k=>S.closed&&S.closed[k];let justClosed=false;
 function closedMsg(k){const st=dayStatus(k);return st==='ok'?'Right on your goals. Nice work.':st==='under'?'A lighter day. Rest well and eat well tomorrow.':st==='warn'?'A little over, and that\'s fine. Tomorrow\'s a new page.':st==='bad'?'Done for today. One day never undoes your progress.':'Done for today. See you tomorrow.'}
 function dayStatus(k){if(offOf(k))return 'off';const L=foodOf(k);if(!L.length)return 'none';const G=goals(k).cal,M=auto(k).burn,e=kcal(eatenOf(k));
- if(M-G>=20)return e>M?'bad':e>G?'warn':e>=G*0.9?'ok':'under'; /* same rule as the calorie number: red only above maintenance */
- const r=e/G;return r>1.1?'bad':r>1?'warn':r>=0.9?'ok':'under'}
+ const T=G+calTol(G);if(M-G>=20)return e>M?'bad':e>T?'warn':e>=G*0.9?'ok':'under'; /* same rule as the calorie number: red only above maintenance */
+ const r=e/G;return r>1.1?'bad':e>T?'warn':r>=0.9?'ok':'under'}
 /* a kind word for the day, good or bad. Picks one line per day so it doesn't flicker. */
 const CHEER={
  start:["New day, fresh start. You've got this.","Fuel the runner you're becoming.","Every meal is a vote for the athlete you are.","Small choices, done daily, add up to big change."],
@@ -549,7 +558,7 @@ function strip(k){const mon=monday(k),days=[...Array(7)].map((_,i)=>addD(mon,i))
  const rng=`${parse(mon).toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${parse(addD(mon,6)).toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
  let streak=0;for(let i=0;;i++){const d=addD(TODAY,-i),x=dayStatus(d);if(x==='off')continue;if(x==='none'){if(i===0)continue;break}if(x==='bad'||x==='warn')break;streak++;if(i>400)break}
  const first=S.weights.map(w=>w.d).concat(Object.keys(S.food)).sort()[0]||TODAY,dayN=daysBetween(first,TODAY)+1;
- return `<div class="card strip" data-sec="progress"><div class="swk"><button class="linkbtn" data-wkgo="-7" aria-label="Previous week">‹</button><b>📅 ${thisWk?'This week':rng}</b>${thisWk?'':`<button class="linkbtn" data-wkgo="0" style="font-size:13px">This week</button>`}<button class="linkbtn" data-wkgo="7" aria-label="Next week" ${addD(mon,7)>addD(TODAY,13)?'disabled style="opacity:.3"':''}>›</button></div><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}${d>TODAY?' fut':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
+ return `<div class="card strip" data-sec="progress"><div class="swk"><button class="linkbtn" data-wkgo="-7" aria-label="Previous week">‹</button><b>📅 ${thisWk?'This week':rng}</b>${thisWk?'':`<button class="linkbtn" data-wkgo="0" style="font-size:13px">This week</button>`}<button class="linkbtn" data-wkgo="7" aria-label="Next week" ${addD(mon,7)>addD(TODAY,13)?'disabled style="opacity:.3"':''}>›</button></div><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}${d>TODAY?' fut':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}${goldDay(d)?' gold':''}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
  <p class="note" style="margin:8px 0 0;text-align:center">Day ${dayN} · ${past.length?`<b>${good} of ${past.length-offs} day${past.length-offs===1?'':'s'}</b> on track ${thisWk?'this week':'that week'}`:'Coming up'}${streak>1?` · ${streak}-day streak 🔥`:''}</p>${cheer(k)}</div>`}
 function weightCard(lw,ago,due){const st=lw[0],cur=lw[lw.length-1],gk=S.me.goalKg,show=S.me.wChart!==false;
  let prog='';
@@ -583,7 +592,7 @@ function dayScore(k){if(!foodOf(k).length)return null;const G=goals(k),E=eatenOf
  const n=Object.values(sy).filter(x=>x!=='❌').length,rank=n===5&&cal==='✅'?'⭐ Great':n>=4&&cal!=='❌'?'✅ Success':'〰️ Off day';
  return {sy,n,rank}}
 function dayText(k){const D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(k).burn,showM=M-G.cal>=20,sc=dayScore(k);
- const ccl=showM?(inK>M?'bad':inK>G.cal?'warn':'ok'):level(inK,G.cal,false);
+ const ccl=showM?(inK>M?'bad':inK>G.cal+calTol(G.cal)?'warn':'ok'):level(inK,G.cal,false);
  const dn=doneOf(k),ex=Object.entries(D.acts).map(([id,min])=>dn[id]==='done'?`👟 ${ACTS[id].n} ${min} min ✓`:dn[id]==='skip'?`⏸️ ${ACTS[id].n} ${min} min · skipped today, tomorrow's another day`:`${ACTS[id].n} ${min} min`).concat(['wu','cd','rd'].filter(w=>dn[w]==='done').map(w=>{const v=MOB[w].v[mobPick(k,w)];return `${MOB[w].ic} ${MOB[w].n} ${v[4]||5} min ✓`})).concat(((S.days[k]||{}).moved||[]).map(x=>`📅 ${ACTS[x.id].n} moved to ${parse(x.to).toLocaleDateString(undefined,{weekday:'short'})}`));
  const st=stepsOf(k),pct=(e,g)=>g>0?R(e/g*100)+'%':'';
  const row=(lab,e,g,lv,u,sym)=>`${sym} ${sqBar(e,g,lv)} ${lab} ${R(e).toLocaleString()}/${R(g).toLocaleString()}${u} · ${pct(e,g)}`;
@@ -613,7 +622,8 @@ function bind(){
  if($('vmine'))$('vmine').onclick=videosSheet;
  if($('vnext'))$('vnext').onclick=()=>{const D=dayOf(sel),P=vpool(),cur=P.indexOf(vidOf(sel,D)),nx=(cur+1)%P.length;setDay(D=>{D.vid=nx;D.acts.str=P[nx].min});playing=null;save();render()};
  if($('vown'))$('vown').onclick=()=>{setDay(D=>{D.vid='own';D.acts.str=30});playing=null;save();render()};
- if($('vshow'))$('vshow').onclick=()=>{setDay(D=>{delete D.vid;D.acts.str=vidOf(sel,D).min});save();render()};document.querySelectorAll('[data-wkgo]').forEach(b=>b.onclick=()=>{const n=+b.dataset.wkgo;sel=n?addD(sel,n):TODAY;if(sel>addD(TODAY,13))sel=addD(TODAY,13);render()});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;render()});
+ if($('vshow'))$('vshow').onclick=()=>{setDay(D=>{delete D.vid;D.acts.str=vidOf(sel,D).min});save();render()};if($('sgoal'))$('sgoal').onclick=()=>{openSheet(`<h3>Daily step goal<button class="x" data-close aria-label="Close">✕</button></h3><p class="note">Reach it and the Steps card turns gold.</p><input id="sgv" type="number" inputmode="numeric" min="1000" max="40000" step="500" value="${stepGoal()}" style="font-size:20px"><button class="btn" id="sgok" style="margin-top:10px">Save</button>`);$('sgok').onclick=()=>{const v=Math.round(+$('sgv').value);if(v>=1000&&v<=40000){S.me.stepGoal=v;save();closeSheet();render()}}};
+ document.querySelectorAll('[data-wkgo]').forEach(b=>b.onclick=()=>{const n=+b.dataset.wkgo;sel=n?addD(sel,n):TODAY;if(sel>addD(TODAY,13))sel=addD(TODAY,13);render()});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;render()});
  $('prev').onclick=()=>{sel=addD(sel,-1);editAct=false;render()};$('next').onclick=()=>{sel=addD(sel,1);editAct=false;render()};
  if($('gotoday'))$('gotoday').onclick=()=>{sel=TODAY;render()};
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const id=b.dataset.act,c0=R(goals(sel).cal);
