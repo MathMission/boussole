@@ -439,7 +439,7 @@ function render(){
 
  ${strip(k)}
  ${planCard(k)}
- <div class="card ${woAll(k)?'nite':''}" data-sec="exercise"><h2>Exercise goals<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
+ <div class="card ${woAll(k)?'nite':''}" data-sec="exercise"><h2>${k===TODAY?"Today's workout":k===addD(TODAY,-1)?"Yesterday's workout":k===addD(TODAY,1)?"Tomorrow's workout":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s workout"}<button class="linkbtn" id="actedit">${editAct?'Done':'Change ✎'}</button></h2>
   ${editAct?`<div class="chips"><button class="chip rest ${isRest(k)?'on':''}" data-act="rest">${S.me.kind==='none'?'No exercise':'Rest day'}</button>${[...new Set(kind().acts.concat(Object.keys(D.acts)))].map(id=>`<button class="chip ${D.acts[id]?'on':''}" data-act="${id}">${ACTS[id].n}</button>`).join('')}</div>`:''}
   ${!Object.keys(D.acts).length&&!raceDay(k)?'<div class="sess"><b>😴 Rest day</b><br>Rest, stretch or go for a walk. Recovery is part of training.</div>':''}
   ${(()=>{const rd=raceDay(k);if(rd){const x=rd.sess;return `<div class="sess">${x?`<b>${esc(x.title)}</b>${x.det?`<br>${esc(x.det)}`:''}${x.tip?`<br><i>${esc(x.tip)}</i>`:''}`:Object.keys(rd.acts).length?'<b>Strength day</b>':'<b>Rest day</b>'}</div><p class="note" style="margin:6px 0 0">${D.guess?'':'Changed for this day. <button class="linkbtn" id="dreset" style="min-height:0;padding:0">↺ Back to the plan</button>'}</p>`}return ''})()}
@@ -1142,7 +1142,7 @@ function weekDaySheet(i,first){const W=week().map(d=>({...d})),d=W[i];
  draw()}
 function settings(){const p={...S.me,noWt:true};
  openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>
- <span class="lab">Show on the home screen</span><div class="seg" id="secs">${[['progress','7-day progress'],['plan','Plan'],['exercise','Exercise'],['steps','Steps'],['food','Food'],['weight','Weight']].map(([id,n])=>`<button data-sec-t="${id}" class="${(S.me.hide||{})[id]?'':'on'}" aria-pressed="${!(S.me.hide||{})[id]}">${(S.me.hide||{})[id]?'':'✓ '}${n}</button>`).join('')}</div>
+ <span class="lab">Show on the home screen</span><div class="seg" id="secs">${[['progress','7-day progress'],['plan','Plan'],['exercise','Workout'],['steps','Steps'],['food','Food'],['weight','Weight']].map(([id,n])=>`<button data-sec-t="${id}" class="${(S.me.hide||{})[id]?'':'on'}" aria-pressed="${!(S.me.hide||{})[id]}">${(S.me.hide||{})[id]?'':'✓ '}${n}</button>`).join('')}</div>
  <p class="note" style="margin:4px 0 12px">Tap to show or hide. Hidden sections keep their data.</p><button class="wday plan" id="smode"><b>${MODES[mode()].i} Now</b><span>${esc(MODES[mode()].n)}</span><i>›</i></button>${profileForm(p)}<button class="btn ghost" id="wkset" style="margin-top:12px">📅 My week</button><p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
  <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere. Save a backup now and then, and before you clear Safari's history or change phones.</p>
  <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
