@@ -354,12 +354,18 @@ const sumOf=L=>L.reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty
 function curMeal(k){const now=new Date(),h=now.getHours()+now.getMinutes()/60,t=runTime(k);if(k===sel&&hasRun(k)&&t){const r=(+t.split(':')[0])+(+t.split(':')[1])/60;if(h>=r-1.5&&h<r)return 'Before run';if(h>=r&&h<r+1.5)return 'After run'}
  return h<10.5?'Breakfast':h<14?'Lunch':h<17?'Snack':'Dinner'}
 function foodGroups(k){const L=foodOf(k).map((x,i)=>[x,i]);return mealOrder(k).map(m=>[m==='Other'?'Other':m,L.filter(([x])=>(x.m||'Other')===m)]).filter(([,g])=>g.length)}
-const mealSeg=k=>{const c=curMeal(k);return `<span class="lab">Which meal?</span><div class="seg" id="msel">${mealOrder(k).filter(m=>m!=='Other'&&((m!=='Before run'&&m!=='After run')||hasRun(k))).map(m=>`<button data-m="${m}" class="${m===c?'on':''}">${m}</button>`).join('')}</div>`};
+const mealSeg=k=>{const c=curMeal(k);return `<span class="lab">Which meal?</span><div class="seg" id="msel">${mealOrder(k).filter(m=>m!=='Other'&&((m!=='Before run'&&m!=='After run')||hasRun(k))).map(m=>`<button data-m="${m}" class="${m===c?'on':''}">${mealName(k,m)}</button>`).join('')}${nextSnack(k)!=='Snack'?`<button data-m="${nextSnack(k)}">+ New snack</button>`:''}</div>`};
 const pickedMeal=()=>{const b=document.querySelector('#msel .on');return b?b.dataset.m:curMeal(sel)};
 function bindMealSeg(){document.querySelectorAll('#msel button').forEach(b=>b.onclick=()=>document.querySelectorAll('#msel button').forEach(x=>x.classList.toggle('on',x===b)))}
 const MEALS=['Breakfast','Before run','After run','Lunch','Snack','Dinner','Other'];
 /* order meals by roughly when they happen, using the run time */
-const mealOrder=k=>{const t=runTime(k),h=t?(+t.split(':')[0])+(+t.split(':')[1])/60:null,at={Breakfast:8,Lunch:12,Snack:15.5,Dinner:18.5,Other:23,'Before run':h!=null?h-0.75:10,'After run':h!=null?h+0.6:10.5};return [...MEALS].sort((a,b)=>at[a]-at[b])};
+/* more than one snack: "Snack", "Snack 2", "Snack 3"… (the first shows as "Snack 1" once there's a second) */
+const snacksIn=k=>[...new Set(foodOf(k).concat(mpOf(k)).map(x=>x.m).filter(m=>/^Snack \d+$/.test(m||'')))].sort((a,b)=>a.split(' ')[1]-b.split(' ')[1]);
+const mealName=(k,m)=>m==='Snack'&&snacksIn(k).length?'Snack 1':m;
+const nextSnack=k=>{const has=foodOf(k).some(x=>x.m==='Snack'),n=snacksIn(k).map(m=>+m.split(' ')[1]);return has||n.length?'Snack '+(Math.max(1,...n)+1):'Snack'};
+const mealOrder=k=>{const t=runTime(k),h=t?(+t.split(':')[0])+(+t.split(':')[1])/60:null,at={Breakfast:8,Lunch:12,Snack:15.5,Dinner:18.5,Other:23,'Before run':h!=null?h-0.75:10,'After run':h!=null?h+0.6:10.5},o=m=>at[m]??15.5+m.split(' ')[1]*0.01;return [...MEALS,...snacksIn(k)].sort((a,b)=>o(a)-o(b))};
+/* where a food or a group can be moved: every meal, each snack, and a new snack */
+const moveTargets=(k,from)=>{const L=[];MSEL.forEach(m=>{if(m!=='Snack'){L.push([m,m]);return}L.push(['Snack',mealName(k,'Snack')]);snacksIn(k).forEach(x=>L.push([x,x]));const nx=nextSnack(k);if(nx!=='Snack')L.push([nx,'+ New snack'])});return L.filter(([v])=>v!==from)};
 const mealHour=(k,m)=>{const t=runTime(k),h=t?(+t.split(':')[0])+(+t.split(':')[1])/60:null;return {Breakfast:8,Lunch:12,Snack:15.5,Dinner:18.5,Other:23,'Before run':h!=null?h-0.75:10,'After run':h!=null?h+0.6:10.5}[m]};
 const eatenOf=k=>foodOf(k).reduce((a,x)=>({p:a.p+x.p*qty(x),c:a.c+x.c*qty(x),f:a.f+x.f*qty(x),fib:a.fib+x.fib*qty(x),al:a.al+(x.al||0)*qty(x)}),{p:0,c:0,f:0,fib:0,al:0});
 /* treats: marked by the AI with 🍬, or by tapping 🍬 on a food. Their calories are already in the total; this just shows how many came from treats. */
@@ -457,7 +463,7 @@ function render(){
 
  ${mpOf(k).length?mealCard(k):''}
  <div class="card" data-sec="food"><h2>${k===TODAY?"Today's food":k===addD(TODAY,-1)?"Yesterday's food":parse(k).toLocaleDateString(undefined,{weekday:'long'})+"'s food"}${L.length?` (${L.length})<button class="linkbtn danger" id="clr">Remove all</button>`:''}</h2>
-  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg" data-mgrp="${m}"><div class="mh"><span class="n"><b>${m}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><button class="grip" data-dg="${i}" aria-label="Move ${esc(x.n)} to another meal">⠿</button><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q${qty(x)===1?' q1':''}">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
+  ${L.length?foodGroups(k).map(([m,g])=>`<div class="mg" data-mgrp="${m}"><div class="mh"><span class="n"><b>${mealName(k,m)}</b><small>${R(g.reduce((t,[x])=>t+kcal(x)*qty(x),0))} cal</small></span><button class="linkbtn" data-mv2="${m}">Move</button><button class="linkbtn" data-sv="${m}">⭐ Save as a meal</button></div>${g.map(([x,i])=>`<div class="fitem"><button class="grip" data-dg="${i}" aria-label="Move ${esc(x.n)} to another meal">⠿</button><span class="n">${esc(x.n)}<small>${R(x.p*qty(x))}P · ${R(x.c*qty(x))}C · ${R(x.f*qty(x))}F · ${R(x.fib*qty(x))} fibre${x.al?` · ${R(x.al*qty(x))}g alcohol`:''} · ${R(kcal(x)*qty(x))} cal</small></span><button class="step" data-qm="${i}" aria-label="Less">−</button><span class="q${qty(x)===1?' q1':''}">${qty(x)%1?qty(x).toFixed(1):qty(x)}×</span><button class="step" data-qp="${i}" aria-label="More">+</button><button class="tr ${isTreat(x)?'on':''}" data-tr="${i}" aria-pressed="${isTreat(x)}" aria-label="Treat">🍬</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('')}</div>`).join(''):'<p class="note">Nothing logged yet. Tap <b>Add food</b>, ask your AI app, and paste its answer here.</p>'}
   ${L.length?'<button class="btn ghost" id="aday" style="margin-top:12px">💬 Ask AI about this day</button><button class="btn ghost" id="cday" style="margin-top:8px">📋 Copy my day</button>':''}
   ${(S.meals||[]).length?'<button class="linkbtn" id="mmeal" style="margin-top:6px">Manage my meals</button>':''}
  </div>
@@ -612,7 +618,7 @@ function bind(){
  document.querySelectorAll('[data-pqm],[data-pqp]').forEach(b=>b.onclick=()=>{const L=mpOf(sel),i=+(b.dataset.pqm??b.dataset.pqp),x=L[i],q=qty(x),up=b.dataset.pqp!=null;const nq=up?(q<1?q+0.5:q+1):(q>1?q-1:q-0.5);if(nq<=0){L.splice(i,1)}else x.q=nq;if(!L.length)delete S.mp[sel];save();render()});
  document.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{const L=mpOf(sel),x=L[+b.dataset.px];change(()=>{L.splice(+b.dataset.px,1);if(!L.length)delete S.mp[sel]},`Removed ${x.n} from the plan.`)});
  document.querySelectorAll('[data-meal]').forEach(b=>b.onclick=()=>{const m=S.meals[+b.dataset.meal],mm=mealOfSaved(m);change(()=>{S.food[sel]=foodOf(sel).concat(m.items.map(x=>({...x,m:mm})))},`Added ${m.n} to ${mm.toLowerCase()} (${m.items.length} item${m.items.length>1?'s':''}).`)});
- document.querySelectorAll('[data-mv2]').forEach(b=>b.onclick=()=>{const from=b.dataset.mv2;openSheet(`<h3>Move ${from.toLowerCase()} to…<button class="x" data-close aria-label="Close">✕</button></h3><div class="seg">${MSEL.filter(x=>x!==from).map(x=>`<button data-to="${x}">${x}</button>`).join('')}</div>`);
+ document.querySelectorAll('[data-mv2]').forEach(b=>b.onclick=()=>{const from=b.dataset.mv2;openSheet(`<h3>Move ${mealName(sel,from).toLowerCase()} to…<button class="x" data-close aria-label="Close">✕</button></h3><div class="seg">${moveTargets(sel,from).map(([v,l])=>`<button data-to="${v}">${l}</button>`).join('')}</div>`);
   sh.querySelectorAll('[data-to]').forEach(t=>t.onclick=()=>{closeSheet();change(()=>{foodOf(sel).forEach(x=>{if((x.m||'Other')===from)x.m=t.dataset.to})},`Moved to ${t.dataset.to.toLowerCase()}.`)})});
  bindDrag();
  document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>saveMealSheet(b.dataset.sv));if($('mmeal'))$('mmeal').onclick=mealsSheet;$('idea').onclick=ideaSheet;$('edit').onclick=goalSheet;$('wbtn').onclick=weightSheet;if($('gset'))$('gset').onclick=weightSheet;if($('wtog'))$('wtog').onclick=()=>{S.me.wChart=S.me.wChart===false;save();render()};
@@ -767,9 +773,9 @@ Use these meal names: Breakfast, Lunch, Snack, Dinner${hasRun(k)?', Before run, 
  bindPaste(prev);
  $('mpgo').onclick=()=>{const it=prev();if(!it.length){$('fe').textContent='No foods found. Paste the code block from your AI app.';return}
   closeSheet();change(()=>{S.food[k]=it.map(x=>({n:x.n,p:Math.min(x.p,500),c:Math.min(x.c,800),f:Math.min(x.f,300),fib:Math.min(x.fib,150),...(x.al>0?{al:Math.min(x.al,300)}:{}),m:x.m||curMeal(k)}))},'Day updated.')}}
-function parsePlan(t,def){const out=[];let cur=def===undefined?'Other':def;const RX=/^\s*(?:[#*\-•]+\s*)?\**\s*(breakfast|lunch|dinner|supper|snacks?|dessert|before[ -]run|pre[ -]run|after[ -]run|post[ -]run|recovery)\s*\**\s*[:\-–]?\s*(.*)$/i;
+function parsePlan(t,def){const out=[];let cur=def===undefined?'Other':def;const RX=/^\s*(?:[#*\-•]+\s*)?\**\s*(breakfast|lunch|dinner|supper|snacks?(?:\s*\d+)?|dessert|before[ -]run|pre[ -]run|after[ -]run|post[ -]run|recovery)\s*\**\s*[:\-–]?\s*(.*)$/i;
  String(t).replace(/```[a-z]*/gi,'').split(/\r?\n/).forEach(line=>{const m=RX.exec(line);let rest=line;
-  if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')||w==='dessert'?'Snack':/^(before|pre)/.test(w)?'Before run':/^(after|post|recov)/.test(w)?'After run':'Dinner';rest=m[2];if(!rest.trim())return}
+  if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')?(+(w.match(/\d+/)||[1])[0]>1?'Snack '+(w.match(/\d+/)||[])[0]:'Snack'):w==='dessert'?'Snack':/^(before|pre)/.test(w)?'Before run':/^(after|post|recov)/.test(w)?'After run':'Dinner';rest=m[2];if(!rest.trim())return}
   parseAI(rest).forEach(x=>out.push({...x,m:cur}))});return out}
 function planMealsSheet(wk){if(wk)return planWeekSheet();const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),L=foodOf(sel);
  const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
@@ -949,14 +955,14 @@ function bindWo(){
 /* ---------- drag one food to another meal (or tap the grip to pick) ---------- */
 function moveFood(i,to){const x=foodOf(sel)[i];if(!x||(x.m||'Other')===to)return;change(()=>{foodOf(sel)[i].m=to},`Moved ${x.n.split(/[,(]/)[0].trim().toLowerCase()} to ${to.toLowerCase()}.`)}
 function moveFoodSheet(i){const x=foodOf(sel)[i],from=x.m||'Other';
- openSheet(`<h3>Move to…<button class="x" data-close aria-label="Close">✕</button></h3><p class="note">${esc(x.n)}</p><div class="seg">${MSEL.filter(m=>m!==from).map(m=>`<button data-to="${m}">${m}</button>`).join('')}</div>`);
+ openSheet(`<h3>Move to…<button class="x" data-close aria-label="Close">✕</button></h3><p class="note">${esc(x.n)}</p><div class="seg">${moveTargets(sel,from).map(([v,l])=>`<button data-to="${v}">${l}</button>`).join('')}</div>`);
  sh.querySelectorAll('[data-to]').forEach(t=>t.onclick=()=>{closeSheet();moveFood(i,t.dataset.to)})}
 function bindDrag(){document.querySelectorAll('[data-dg]').forEach(h=>{
  h.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();const i=+h.dataset.dg,x=foodOf(sel)[i],from=x.m||'Other',row=h.closest('.fitem'),x0=e.clientX,y0=e.clientY;let drag=false,ghost,tray,hot=null,scr=null;
   try{h.setPointerCapture(e.pointerId)}catch(_){}
   const start=()=>{drag=true;document.body.classList.add('dragging');row.classList.add('lift');try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
    ghost=document.createElement('div');ghost.className='dghost';ghost.textContent=x.n.split(' (')[0];document.body.appendChild(ghost);
-   tray=document.createElement('div');tray.className='tray';tray.innerHTML='<p>Drop on a meal</p>'+MSEL.filter(m=>m!==from).map(m=>`<span data-drop="${m}">${m}</span>`).join('');document.body.appendChild(tray)};
+   tray=document.createElement('div');tray.className='tray';tray.innerHTML='<p>Drop on a meal</p>'+moveTargets(sel,from).map(([v,l])=>`<span data-drop="${v}">${l}</span>`).join('');document.body.appendChild(tray)};
   const target=(cx,cy)=>{const el=document.elementFromPoint(cx,cy);if(!el)return null;const t=el.closest('[data-drop]');if(t)return t;const g=el.closest('.mg[data-mgrp]');return g&&g.dataset.mgrp!==from?g:null};
   h.onpointermove=ev=>{if(!drag){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<6)return;start()}
    ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
