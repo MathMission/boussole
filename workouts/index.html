@@ -77,9 +77,13 @@ const STEPS=[
   ['NO3D0OL2gjg','AxisBoard: diagonal balance','Unity Fitness',1],
   ['EmuntFIetYs','7 foot exercises on a similar board','Sure Cure',1]],
   more:['AxisBoard guided exercises (Sidekick app)','https://apps.apple.com/ca/app/sidekick-relief-recovery/id6759810159']},
- {id:'warm',n:'Warm-up',s:'5 to 7 min',v:[
+ {id:'warm',n:'Warm-up',s:'5 to 12 min',v:[
   ['F7nY1Tl7qd8','Running warm-up','Nourish Move Love',6],
   ['GRnoJuCE9DY','Warm-up for home workouts','Nourish Move Love',7],
+  ['fdi-bJkoHSE','Full body dynamic warm-up','Nourish Move Love',12],
+  ['NORvjoDFG2w','Leg day mobility','Nourish Move Love',11],
+  ['nlH6pyo1nSI','Dynamic stretching and mobility','Nourish Move Love',11],
+  ['pHvp9LXf5i4','Glute activation','Nourish Move Love',12],
   ['98jrkHkOfsM','Lower body mobility','Vicky Plamenova',5],
   ['vD5zKJ6ZTDU','Morning mobility','Primal Mobility',5],
   ['Bpsoqk8v_bE','Daily mobility, all standing','Lucy Wyndham-Read',5]]},
@@ -95,16 +99,22 @@ const STEPS=[
   ['b-LMuKIdMYM','Dumbbells and cardio','Esvaran Fitness',24],
   ['lbbU577jftQ','Dumbbell strength','Esvaran Fitness',27],
   ['zfKhVilJ5Co','Dumbbells and bodyweight','Esvaran Fitness',27]]},
- {id:'cool',n:'Cool-down',s:'5 to 9 min',v:[
+ {id:'cool',n:'Cool-down',s:'5 to 12 min',v:[
   ['VHKtOpboEug','Daily mobility, all levels','Nourish Move Love',7],
   ['WUKHM6-ekJM','Hip mobility for tight hips','Nourish Move Love',9],
   ['oof0kc6PEZQ','Lower back stretches','Nourish Move Love',9],
+  ['h_Ag29TQG5k','Full body cool-down','Nourish Move Love',12],
+  ['JSo0GOmzTPg','Daily full body stretch','Nourish Move Love',11],
+  ['c7Gr8Rv0iMs','Full body stretch for tight muscles','Nourish Move Love',12],
+  ['A7QkCUZT_-A','Active recovery yoga','Nourish Move Love',10],
+  ['ZNC8KXEsRVA','Active recovery, all standing','Nourish Move Love',11],
+  ['g6LjX16ejNY','Upper body stretch','Nourish Move Love',9],
   ['52T5vTIviqc','Post-run cool-down','The Run Experience',5],
   ['yBjtlZnBkUs','Hip mobility','mobility by julia reppel',5],
   ['FzFsDBGpTeU','Ankle stretches','Journey to Mobility',5],
   ['whf9pRHbH0o','Stretching routine','Strength Side',5]]}];
 const BASE=STEPS.map(s=>s.v.slice()),MK='move.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK))||[]}catch(e){}
-const merge=()=>STEPS.forEach((s,i)=>{s.v=BASE[i].concat(mine.filter(m=>m.s===s.id).map(m=>[m.id,m.t,m.by||'Added by you',m.m||0]))});merge();
+const merge=()=>STEPS.forEach((s,i)=>{s.v=BASE[i].concat(mine.filter(m=>m.s===s.id&&!BASE[i].some(v=>v[0]===m.id)).map(m=>[m.id,m.t,m.by||'Added by you',m.m||0]))});merge();
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const KEY='move.v1';let pick={};try{pick=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
