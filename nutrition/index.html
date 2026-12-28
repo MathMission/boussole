@@ -566,7 +566,7 @@ function cheer(k){if(offOf(k))return `<p class="cheer">${offOf(k).t==='event'?'H
  if(!key)return '';let msg=pick(CHEER[key]);
  if(k===TODAY&&(key==='ok'||key==='start')){let n=0;for(let i=1;i<400;i++){const x=dayStatus(addD(TODAY,-i));if(x==='ok'||x==='under')n++;else break}
   const lw=[...S.weights].sort((a,b)=>a.d<b.d?-1:1),lost=lw.length>1?lw[0].kg-lw[lw.length-1].kg:0;
-  if(n>=3&&seed%2)msg=pick(CHEER.streak).replace('{n}',n);else if(lost>0.4&&seed%3===0&&!(S.me.hide||{}).weight)msg=pick(CHEER.weight).replace('{x}',wtTxt(lost))}
+  if(lost>0.4&&seed%3===0&&!(S.me.hide||{}).weight)msg=pick(CHEER.weight).replace('{x}',wtTxt(lost))}
  return `<p class="cheer">${msg}</p>`}
 function strip(k){const mon=monday(k),days=[...Array(7)].map((_,i)=>addD(mon,i)),thisWk=mon===monday(TODAY);
  const st=days.map(dayStatus),past=days.filter(d=>d<=TODAY),pst=past.map(dayStatus),good=pst.filter(x=>x==='ok'||x==='under').length,offs=pst.filter(x=>x==='off').length;
@@ -574,7 +574,7 @@ function strip(k){const mon=monday(k),days=[...Array(7)].map((_,i)=>addD(mon,i))
  let streak=0;for(let i=0;;i++){const d=addD(TODAY,-i),x=dayStatus(d);if(x==='off')continue;if(x==='none'){if(i===0)continue;break}if(x==='bad'||x==='warn')break;streak++;if(i>400)break}
  const first=S.weights.map(w=>w.d).concat(Object.keys(S.food)).sort()[0]||TODAY,dayN=daysBetween(first,TODAY)+1;
  return `<div class="card strip" data-sec="progress"><div class="swk"><button class="linkbtn" data-wkgo="-7" aria-label="Previous week">‹</button><b>📅 ${thisWk?'This week':rng}</b>${thisWk?'':`<button class="linkbtn" data-wkgo="0" style="font-size:13px">This week</button>`}<button class="linkbtn" data-wkgo="7" aria-label="Next week" ${addD(mon,7)>addD(TODAY,13)?'disabled style="opacity:.3"':''}>›</button></div><div class="sd">${days.map((d,i)=>`<button data-go="${d}" class="${d===k?'sel':''}${d>TODAY?' fut':''}" aria-label="${dayLabel(d)}: ${{none:'nothing logged',ok:'on target',under:'under target',warn:'a little over',bad:'well over',off:'day off'}[st[i]]}"><small>${parse(d).toLocaleDateString(undefined,{weekday:'narrow'})}</small><i class="${st[i]}${goldDay(d)?' gold':''}">${st[i]==='off'?(offOf(d).t==='event'?'🎉':'🌿'):''}</i>${(()=>{const a=closedOf(d)&&st[i]!=='off'?'⭐':'',b=Object.entries(doneOf(d)).some(([i,v])=>v==='done'&&ACTS[i])?'👟':'';return a||b?`<em class="star${a&&b?' two':''}">${a}${b}</em>`:''})()}</button>`).join('')}</div>
- <p class="note" style="margin:8px 0 0;text-align:center">Day ${dayN} · ${past.length?`<b>${good} of ${past.length-offs} day${past.length-offs===1?'':'s'}</b> on track ${thisWk?'this week':'that week'}`:'Coming up'}${streak>1?` · ${streak}-day streak 🔥`:''}</p>${cheer(k)}</div>`}
+ ${cheer(k)}</div>`}
 function weightCard(lw,ago,due){const st=lw[0],cur=lw[lw.length-1],gk=S.me.goalKg,show=S.me.wChart!==false;
  let prog='';
  if(gk&&Math.abs(st.kg-gk)>0.05){const total=st.kg-gk,done=st.kg-cur.kg,pc=Math.max(0,Math.min(100,done/total*100)),left=cur.kg-gk,lose=total>0;
