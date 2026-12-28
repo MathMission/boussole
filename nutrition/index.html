@@ -210,6 +210,9 @@ if(!S){ /* bring over food and profile from the earlier Base Builder version, if
 if(S&&!S.fix2){const RX=/^\s*(breakfast|lunch|dinner|supper|snacks?|before[ -]run|pre[ -]run|after[ -]run|post[ -]run)\s*:\s*/i;
  for(const k in S.food)S.food[k].forEach(x=>{const m=RX.exec(x.n);if(m){const w=m[1].toLowerCase();x.m=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')?'Snack':/^(before|pre)/.test(w)?'Before run':/^(after|post)/.test(w)?'After run':'Dinner';x.n=x.n.slice(m[0].length)}});S.fix2=1}
 if(S&&!S.fix1){for(const k in S.days)if(k>=TODAY){delete S.days[k].acts;delete S.days[k].vid}S.fix1=1}
+/* food only: training plan, workout, steps and weight stay saved but are off the screen (Settings can bring them back) */
+const simplify=()=>{S.simple=TODAY;S.me.hide={...(S.me.hide||{}),plan:true,exercise:true,steps:true,weight:true};delete S.me.hide.food;if(S.me.min)delete S.me.min.food};
+if(S&&S.me&&!S.simple)simplify();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 /* ---------- activities ---------- */
@@ -333,12 +336,15 @@ function planned(k){const rd=raceDay(k);if(rd)return {acts:rd.acts,plan:1};const
 /* workouts you mark done or skip: S.done[day][activity] = 'done' | 'skip'. A skipped one stops counting in your burn. */
 const doneOf=k=>(S.done&&S.done[k])||{};
 const liveActs=k=>{const d=doneOf(k);return Object.fromEntries(Object.entries(dayOf(k).acts).filter(([id])=>d[id]!=='skip'))};
-const hasRun=k=>Object.keys(liveActs(k)).some(id=>ACTS[id]&&ACTS[id].run);
+/* with the Workout section hidden, every day from then on gets the same goal: the average of that week's planned days */
+const steady=k=>!!S.simple&&k>=S.simple&&!!(S.me.hide||{}).exercise;
+const actsFor=k=>steady(k)?{}:dayOf(k).acts;
+const hasRun=k=>!steady(k)&&Object.keys(liveActs(k)).some(id=>ACTS[id]&&ACTS[id].run);
 const runTime=k=>((S.days[k]||{}).rt)||S.me.rt||'';
 const fmtT=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
 /* realistic portions: no giant meals; spread food out on training days */
 const portionTxt=k=>{const tr=hasRun(k),wo=!tr&&Object.keys(dayOf(k).acts).length>0,cap=Math.max(450,Math.min(700,R(goals(k).cal*0.3/50)*50));
- return `Keep every meal a size one person can really eat: about ${cap} calories at most and one normal plate. ${tr?'This is a run day, so spread the food over 5–6 times: breakfast, lunch and dinner plus snacks, including one before and one after the run (the after-run snack can come right before or after lunch).':wo?'There is no run today (only a strength or other workout): 3 meals plus 1–2 regular snacks. Do not add before-run or after-run snacks.':'This is a rest day with no run: 3 meals, plus 1 snack only if needed. Do not add before-run or after-run snacks.'}`};
+ return `Keep every meal a size one person can really eat: about ${cap} calories at most and one normal plate. ${steady(k)?'Plan 3 meals plus 1–2 regular snacks.':tr?'This is a run day, so spread the food over 5–6 times: breakfast, lunch and dinner plus snacks, including one before and one after the run (the after-run snack can come right before or after lunch).':wo?'There is no run today (only a strength or other workout): 3 meals plus 1–2 regular snacks. Do not add before-run or after-run snacks.':'This is a rest day with no run: 3 meals, plus 1 snack only if needed. Do not add before-run or after-run snacks.'}`};
 const portionWeek=`Keep every meal a size one person can really eat: about 650 calories at most and one normal plate. On run days spread the food over 5–6 times (breakfast, lunch, dinner, plus a snack before and after the run). On days with no run (strength, other workouts or rest), 3 meals plus 1–2 snacks, and no before-run or after-run snacks.`;
 function fuelTxt(k){if(!hasRun(k))return '';const t=runTime(k),a=Object.entries(dayOf(k).acts).filter(([id])=>ACTS[id]&&ACTS[id].run).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`).join(' and ');
  return `Run: ${a}${t?' at '+fmtT(t):' (time not set yet: ask me when I run)'}. Time my food around it: a meal with carbs 2–4 hours before (if I run early in the morning, a carb-rich dinner the night before and a small breakfast), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". For an easy run under an hour this matters less, so keep it light and simple.`}
@@ -356,7 +362,10 @@ const usualSteps=k=>{const wk=S.me.stepsUnknown?7000:S.me.steps,we=[0,6].include
 const runSteps=k=>Object.entries(liveActs(k)).filter(([id])=>ACTS[id]&&ACTS[id].run).reduce((a,[,m])=>a+m*160,0);
 const netSteps=k=>Math.max(0,stepsOf(k)-runSteps(k));
 const stepsOf=k=>dayOf(k).steps??usualSteps(k);
-function auto(k,noEx){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex==='f'?-161:5);
+function auto(k,noEx){if(!steady(k))return autoDay(k,noEx);
+ const m=monday(k),L=[...Array(7)].map((_,i)=>autoDay(addD(m,i),noEx));
+ return Object.fromEntries(Object.keys(L[0]).map(x=>[x,L.reduce((a,o)=>a+o[x],0)/7]))}
+function autoDay(k,noEx){const p=S.me,kg=wtOn(k),bmr=10*kg+6.25*p.ht-5*p.age+(p.sex==='f'?-161:5);
  const A=noEx?{}:liveActs(k);let ex=0,cpk=2.5,big=false,run=false,other=false;
  for(const [id,min] of Object.entries(A)){const a=ACTS[id];if(!a)continue;ex+=(a.met-1)*kg*min/60;
   if(a.run){run=true;/* a long run only counts as long (more carbs, half the deficit) from 60 minutes */const isLong=baseOf(id)==='long',longish=isLong&&min<60;let c=longish?ACTS.easy.cpk:a.cpk;if(min>=75)c=Math.max(c,5.5);cpk=Math.max(cpk,c);if(isLong?min>=60:(a.big||min>=75))big=true}else{other=true;cpk=Math.max(cpk,a.cpk)}}
@@ -507,7 +516,7 @@ function render(){
  <div class="card" data-sec="weight"><h2><span>⚖️ Weight</span><button class="linkbtn" id="wbtn">Update</button></h2>
   ${lw.length?weightCard(lw,ago,due):'<p class="note">No weight yet. Your food goals use an estimate for now. Tap <b>Update</b> to add your weight, or hide this section in Settings.</p>'}
  </div>
- <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.${Object.values(S.me.hide||{}).some(Boolean)?'<br>Some sections are hidden. Show them in Settings (☰).':''}</footer>`;
+ <footer>Estimates only, not medical advice. Your data stays on this device: no account, no server.</footer>`;
  $('app').dataset.off=offOf(k)?'1':'';$('app').dataset.closed=closedOf(k)?'1':'';document.body.classList.toggle('night',!!closedOf(k));if(justClosed){const c=document.querySelector('.card.closed');if(c)c.classList.add('glow')}if(justDone){const b=document.querySelector(`[data-wd="${justDone}"]`),c=document.querySelector('[data-sec="exercise"]');if(b){b.classList.remove('on');c&&c.classList.remove('gold');requestAnimationFrame(()=>requestAnimationFrame(()=>{b.classList.add('on');if(woAll(sel)&&c)c.classList.add('gold')}))}}
  $('app').dataset.hide=Object.keys(S.me.hide||{}).filter(x=>S.me.hide[x]).join(' ');
  /* a − in each section's corner folds it down to its title (handy when showing your screen to someone) */
@@ -557,7 +566,7 @@ function cheer(k){if(offOf(k))return `<p class="cheer">${offOf(k).t==='event'?'H
  if(!key)return '';let msg=pick(CHEER[key]);
  if(k===TODAY&&(key==='ok'||key==='start')){let n=0;for(let i=1;i<400;i++){const x=dayStatus(addD(TODAY,-i));if(x==='ok'||x==='under')n++;else break}
   const lw=[...S.weights].sort((a,b)=>a.d<b.d?-1:1),lost=lw.length>1?lw[0].kg-lw[lw.length-1].kg:0;
-  if(n>=3&&seed%2)msg=pick(CHEER.streak).replace('{n}',n);else if(lost>0.4&&seed%3===0)msg=pick(CHEER.weight).replace('{x}',wtTxt(lost))}
+  if(n>=3&&seed%2)msg=pick(CHEER.streak).replace('{n}',n);else if(lost>0.4&&seed%3===0&&!(S.me.hide||{}).weight)msg=pick(CHEER.weight).replace('{x}',wtTxt(lost))}
  return `<p class="cheer">${msg}</p>`}
 function strip(k){const mon=monday(k),days=[...Array(7)].map((_,i)=>addD(mon,i)),thisWk=mon===monday(TODAY);
  const st=days.map(dayStatus),past=days.filter(d=>d<=TODAY),pst=past.map(dayStatus),good=pst.filter(x=>x==='ok'||x==='under').length,offs=pst.filter(x=>x==='off').length;
@@ -603,7 +612,7 @@ function dayText(k){const D=dayOf(k),G=goals(k),E=eatenOf(k),inK=kcal(E),M=auto(
  const st=stepsOf(k),pct=(e,g)=>g>0?R(e/g*100)+'%':'';
  const row=(lab,e,g,lv,u,sym)=>`${sym} ${sqBar(e,g,lv)} ${lab} ${R(e).toLocaleString()}/${R(g).toLocaleString()}${u} · ${pct(e,g)}`;
  return [`${sc.rank} · ${sc.n}/5 · Boussole · ${parse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}`,
-  `🏃 ${ex.length?ex.join(' + '):'Rest day'} · ${(st/1000).toFixed(st%1000?1:0)}k steps`,
+  ...(steady(k)?[]:[`🏃 ${ex.length?ex.join(' + '):'Rest day'} · ${(st/1000).toFixed(st%1000?1:0)}k steps`]),
   row('Calories',inK,G.cal,ccl,'',sc.sy.cal),
   row('Protein',E.p,G.p,level(E.p,G.p,true),' g',sc.sy.p),
   row('Carbs',E.c,G.c,level(E.c,G.c),' g',sc.sy.c),
@@ -823,9 +832,9 @@ function parsePlan(t,def){const out=[];let cur=def===undefined?'Other':def;const
   if(m){const w=m[1].toLowerCase();cur=w.startsWith('break')?'Breakfast':w==='lunch'?'Lunch':w.startsWith('snack')?(+(w.match(/\d+/)||[1])[0]>1?'Snack '+(w.match(/\d+/)||[])[0]:'Snack'):w==='dessert'?'Snack':/^(before|pre)/.test(w)?'Before run':/^(after|post|recov)/.test(w)?'After run':'Dinner';rest=m[2];if(!rest.trim())return}
   parseAI(rest).forEach(x=>out.push({...x,m:cur}))});return out}
 function planMealsSheet(wk){if(wk)return planWeekSheet();const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),L=foodOf(sel);
- const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
+ const acts=Object.entries(actsFor(sel)).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
  const day=sel===TODAY?'today':sel===addD(TODAY,1)?'tomorrow':parse(sel).toLocaleDateString(undefined,{weekday:'long'});
- const t=`I'm a runner planning my meals for ${day}. ${acts.length?'Exercise: '+acts.join(' and ')+'.':'It is a rest day.'}${fuelTxt(sel)?'\n'+fuelTxt(sel):''}
+ const t=`I'm a runner planning my meals for ${day}. ${acts.length?'Exercise: '+acts.join(' and ')+'.':steady(sel)?'':'It is a rest day.'}${fuelTxt(sel)?'\n'+fuelTxt(sel):''}
 My goals for the day: ${R(G.cal)} calories, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre.
 ${L.length?`I already ate: ${L.map(x=>x.n).join(', ')} (${R(kcal(E))} calories). Plan only the rest: about ${l(G.cal-kcal(E))} calories, ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat, ${l(G.fib-E.fib)} g fibre.\n`:''}Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Any cravings? Which meals should I plan (breakfast, lunch, dinner, snacks)? Then wait for my answer.
 After I answer, plan the meals so the day adds up to my goals as closely as possible (within about 5%).
@@ -859,21 +868,21 @@ function parseWeek(t,start){const out=[];let curD=null;const DX=/^\s*(?:[#*\-•
   if(m){const dow=DAB.findIndex(d=>d.toLowerCase()===m[1].toLowerCase().slice(0,3));for(let i=0;i<7;i++){const d=addD(start,i);if(parse(d).getDay()===dow){curD=d;break}}rest=m[2];if(!rest.trim())return}
   if(!curD)return;parsePlan(rest).forEach(x=>out.push({...x,d:curD}))});return out}
 function planWeekSheet(){const start=sel,days=[...Array(7)].map((_,i)=>addD(start,i));
- const lines=days.map(d=>{const G=goals(d),a=Object.entries(dayOf(d).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} ${m} min`);return `- ${DAB[parse(d).getDay()]} ${short(d)} (${a.length?a.join(' + '):'rest day'}${hasRun(d)&&runTime(d)?', run at '+fmtT(runTime(d)):''}): ${R(G.cal)} cal, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre`});
- const t=`I'm a runner planning my meals for the 7 days from ${short(days[0])} to ${short(days[6])}. My goals change with my training:
+ const lines=days.map(d=>{const G=goals(d),a=Object.entries(actsFor(d)).map(([id,m])=>`${ACTS[id].n.toLowerCase()} ${m} min`);return `- ${DAB[parse(d).getDay()]} ${short(d)}${steady(d)?'':` (${a.length?a.join(' + '):'rest day'}${hasRun(d)&&runTime(d)?', run at '+fmtT(runTime(d)):''})`}: ${R(G.cal)} cal, ${R(G.p)} g protein, ${R(G.c)} g carbs, ${R(G.f)} g fat, ${R(G.fib)} g fibre`});
+ const t=`I'm a runner planning my meals for the 7 days from ${short(days[0])} to ${short(days[6])}.${days.every(steady)?' My goals:':' My goals change with my training:'}
 ${lines.join('\n')}
 Before you plan anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry? Anything to use up soon? Foods you don't like? How much cooking do you want to do (batch cooking and leftovers are welcome)? Which meals should I plan? Then wait for my answer.
 After I answer, plan the week so each day adds up to that day's goals as closely as possible (within about 5%). Reuse ingredients and leftovers to keep shopping and cooking simple.
-${portionWeek}
-On run days, time food around the run: a meal with carbs 2–4 hours before (a carb-rich dinner the night before an early run), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". Bigger long-run and hard days need more carbs; easy short runs matter less.
-Format every reply with a plan like this:
+${days.every(steady)?'Keep every meal a size one person can really eat: about 650 calories at most and one normal plate. Plan 3 meals plus 1–2 snacks a day.':portionWeek}
+${days.every(steady)?'':`On run days, time food around the run: a meal with carbs 2–4 hours before (a carb-rich dinner the night before an early run), a quick carb snack 30–60 minutes before if needed, and protein with carbs within about an hour after. Label those foods "Before run" and "After run". Bigger long-run and hard days need more carbs; easy short runs matter less.
+`}Format every reply with a plan like this:
 1. A short list by day and meal, with amounts as an easy measure (cups, spoons, pieces) and in grams.
 2. A grocery list for the week, grouped by store section.
 3. At the very end, ONE code block with every food, one line per food, starting with the day and the meal, numbers only, in this exact format:
 Day Meal: Food | protein g | carbs g | fat g | fibre g | alcohol g
 Example:
 Tue Lunch: Chicken breast (120 g) | 36 | 0 | 4 | 0 | 0
-Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner. Use Before run and After run only on days with a run. Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)".
+Use Mon, Tue, Wed, Thu, Fri, Sat, Sun and Breakfast, Lunch, Snack, Dinner.${days.every(steady)?'':' Use Before run and After run only on days with a run.'} Use 0 for alcohol unless it's an alcoholic drink. Start the name of a treat with 🍬. In every food name, give an easy kitchen measure AND the grams, like "Bell pepper (½ medium, 75 g)", "Quick oats (½ cup dry, 40 g)" or "Chicken breast (palm-size, 120 g)".
 4. After the code block, write: "Copy and paste this into your app."
 If we change anything, end EVERY reply with the full updated code block, so the last one is the one I copy.${staplesTxt().length?'\nStaples I always have at home:\n'+staplesTxt().map(x=>'- '+x).join('\n'):''}`;
  openSheet(`<h3>Plan my meals<button class="x" data-close aria-label="Close">✕</button></h3>
@@ -892,8 +901,8 @@ If we change anything, end EVERY reply with the full updated code block, so the 
 
 /* ---------- what should I eat ---------- */
 function ideaSheet(){const G=goals(sel),E=eatenOf(sel),l=x=>Math.max(0,R(x)),h=new Date().getHours();
- const acts=Object.entries(dayOf(sel).acts).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
- const t=`I'm a runner tracking my food. ${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}.${hasRun(sel)?` ${runTime(sel)?'My run is at '+fmtT(runTime(sel))+'.':''} Keep run timing in mind: carbs before, protein with carbs within an hour after.`:''} ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
+ const acts=Object.entries(actsFor(sel)).map(([id,m])=>`${ACTS[id].n.toLowerCase()} (${m} min)`);
+ const t=`I'm a runner tracking my food. ${steady(sel)?'':`${sel===TODAY?'Today':'This day'} I ${acts.length?'have '+acts.join(' and '):'am resting'}.`}${hasRun(sel)?` ${runTime(sel)?'My run is at '+fmtT(runTime(sel))+'.':''} Keep run timing in mind: carbs before, protein with carbs within an hour after.`:''} ${sel===TODAY?`It's about ${h>12?h-12:h||12}${h<12?' am':' pm'}. `:''}I still have about ${l(G.cal-kcal(E))} calories left: ${l(G.p-E.p)} g protein, ${l(G.c-E.c)} g carbs, ${l(G.f-E.f)} g fat and ${l(G.fib-E.fib)} g fibre.
 ${foodOf(sel).length?'So far I ate: '+foodOf(sel).map(x=>x.n).join(', ')+'.\n':''}Before you suggest anything, ask me in one short message: ${staplesTxt().length?'Other than your staples, what':'What'} do you have in your fridge and pantry right now? Is there anything you'd like to use up before it goes bad? Are you craving anything? Then wait for my answer.
 After I answer, suggest 3 simple meal or snack ideas to fill what's left, using what I have (food that needs to be used up first, plus my staples).
 Format every reply with ideas like this:
@@ -1068,7 +1077,7 @@ function bindDrag(){document.querySelectorAll('[data-dg]').forEach(h=>{
 let tourDone=false;
 const TOUR=[
  ['🧭','Welcome to Boussole','<p>A free food compass for runners, and for anyone who moves.</p><p>No account, no ads, no subscription. Everything stays on your phone.</p>'],
- ['🏃‍♀️','Your training sets your food','<p>Pick a plan: base building, maintenance, strength or a race. Boussole sets your protein, carbs, fat and fibre for each day.</p><ul><li>More carbs on long runs</li><li>A smaller deficit on hard and long days</li><li>Food timed around your run</li></ul>'],
+ ['🏃‍♀️','Your training sets your food','<p>Pick a plan: base building, maintenance, strength or a race. Boussole averages your training week into one steady daily goal for protein, carbs, fat and fibre.</p><p>Want goals that change with each workout? Turn on <b>Workout</b> in Settings.</p>'],
  ['💬','Log food with your AI app','<p>Tap <b>+ Add food</b>, then <b>Ask Claude</b> or <b>Ask ChatGPT</b>. Tell it what you ate, or send a photo of a label. Copy its answer and paste it in Boussole.</p><p>Save meals you eat often to add them in one tap.</p>'],
  ['🟢','Read your rings','<p>Each ring fills as you eat. <b>Green</b> means you reached your goal. <b>Yellow</b> or <b>red</b> means you went past it.</p><p>Tap <b>Plan my meals</b> or <b>What should I eat?</b> to get ideas for the rest of the day.</p>'],
  ['🌙','Close the kitchen','<p>Done eating? Turn on <b>Kitchen\'s closed</b>. Your food locks for the night and the cards turn to stars.</p><p>Special event? Turn off tracking for the day. One day never undoes your progress.</p>'],
@@ -1094,7 +1103,7 @@ function aboutSheet(){
 function setup(){if(!tourDone){tour(true);return}const p={kind:'base',sex:'f',goal:'lose',units:'lb',steps:10000};
  openSheet(`<h3>Welcome to Boussole</h3><p class="note">A food compass made for runners, and for anyone who moves. Tell Boussole about you and it sets your daily protein, carbs, fat and fibre to match your training. Everything stays on this phone.</p>${profileForm(p)}<div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Start</button>`);
  ov.onclick=null;bindProfile(p);
- $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}const {kg,...me}=r;S={me,weights:kg?[{d:TODAY,kg}]:[],food:{},days:{},custom:{}};save();closeSheet();render();planSheet(true)}}
+ $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}const {kg,...me}=r;S={me,weights:kg?[{d:TODAY,kg}]:[],food:{},days:{},custom:{}};simplify();save();closeSheet();render();planSheet(true)}}
 const actTxt=a=>Object.keys(a).length?Object.entries(a).map(([id,m])=>`${(ACTS[id]||{n:id}).n} ${m} min`).join(' + '):'Rest';
 function weekSheet(first){const W=week();
  const runs=W.filter(d=>Object.keys(d).some(id=>ACTS[id]&&ACTS[id].run)).length,lifts=W.filter(d=>d.str).length,rests=W.filter(d=>!Object.keys(d).length).length;
@@ -1187,7 +1196,7 @@ function weekDaySheet(i,first){const W=week().map(d=>({...d})),d=W[i];
 function settings(){const p={...S.me,noWt:true};
  openSheet(`<h3>Settings<button class="x" data-close aria-label="Close">✕</button></h3>
  <span class="lab">Show on the home screen</span><div class="seg" id="secs">${[['progress','7-day progress'],['plan','Plan'],['exercise','Workout'],['steps','Steps'],['food','Food'],['weight','Weight']].map(([id,n])=>`<button data-sec-t="${id}" class="${(S.me.hide||{})[id]?'':'on'}" aria-pressed="${!(S.me.hide||{})[id]}">${(S.me.hide||{})[id]?'':'✓ '}${n}</button>`).join('')}</div>
- <p class="note" style="margin:4px 0 12px">Tap to show or hide. Hidden sections keep their data.</p><button class="wday plan" id="smode"><b>${MODES[mode()].i} Now</b><span>${esc(MODES[mode()].n)}</span><i>›</i></button>${profileForm(p)}<button class="btn ghost" id="wkset" style="margin-top:12px">📅 My week</button><p class="note" style="margin-top:10px">To change your weight, use <b>Update</b> on the Weight card.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
+ <p class="note" style="margin:4px 0 12px">Tap to show or hide. Hidden sections keep their data.</p><button class="wday plan" id="smode"><b>${MODES[mode()].i} Now</b><span>${esc(MODES[mode()].n)}</span><i>›</i></button>${profileForm(p)}<button class="btn ghost" id="wkset" style="margin-top:12px">📅 My week</button><button class="btn ghost" id="wset" style="margin-top:8px">⚖️ Update my weight</button><p class="note" style="margin-top:6px">Your food goals are based on your weight, so update it now and then.</p><div class="err" id="fe"></div><button class="btn" id="go" style="margin-top:8px">Save</button>
  <h2 style="margin-top:22px">Your data</h2><p class="note">Boussole saves everything in this browser on this device only. Nothing is sent anywhere. Save a backup now and then, and before you clear Safari's history or change phones.</p>
  <button class="btn" id="bk">💾 Save a backup</button><p class="note" style="margin:6px 2px 0">${S.lastBackup?'Last backup: '+parse(S.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'.':'No backup yet.'} On iPhone, choose <b>Save to Files</b>.</p>
  <button class="btn ghost" id="rs" style="margin-top:10px">Restore from a backup</button>
@@ -1196,7 +1205,7 @@ function settings(){const p={...S.me,noWt:true};
  <div style="height:10px"></div><button class="btn ghost" id="er" style="color:var(--bad)">Erase all my data</button>`);
  bindProfile(p);
  $('go').onclick=()=>{const r=readProfile(p);if(typeof r==='string'){$('fe').textContent=r;return}delete r.kg;S.me={...S.me,...r};save();closeSheet();render();toast('Saved.')};
- $('wkset').onclick=()=>weekSheet();$('sabout').onclick=aboutSheet;$('stour').onclick=()=>tour(false);
+ $('wkset').onclick=()=>weekSheet();$('wset').onclick=weightSheet;$('sabout').onclick=aboutSheet;$('stour').onclick=()=>tour(false);
  sh.querySelectorAll('[data-sec-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.secT;S.me.hide=S.me.hide||{};S.me.hide[id]=!S.me.hide[id];if(!S.me.hide[id])delete S.me.hide[id];save();render();
   const off=!!S.me.hide[id];b.classList.toggle('on',!off);b.setAttribute('aria-pressed',String(!off));b.textContent=(off?'':'✓ ')+b.textContent.replace('✓ ','')});$('smode').onclick=()=>planSheet();$('bk').onclick=backup;$('xl').onclick=exportXlsx;$('rs').onclick=()=>$('rf').click();$('rf').onchange=()=>{const f=$('rf').files[0];if(f)restore(f)};
  let armed=false;$('er').onclick=()=>{if(!armed){armed=true;$('er').textContent='Tap again to erase everything';return}try{localStorage.removeItem(K)}catch(e){}S=null;closeSheet();render()}}

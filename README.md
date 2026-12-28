@@ -14,7 +14,7 @@ The home page opens either one, and each works on its own.
 ## What Nutrition does
 
 - Tell it what kind of exerciser you are: a runner in base training, a runner training for a race, other exercise, or no regular exercise.
-- Each day, tap what you're doing (easy run, intervals, long run, race, strength, cardio and more). Your calorie, protein, carb, fat and fibre goals adjust to match.
+- One steady calorie, protein, carb, fat and fibre goal, averaged over your training week. Turn on the Workout section in Settings if you'd rather have goals that change with each day's training.
 - Log food by copy and paste with any AI chat app (Claude, ChatGPT and others). No typing, no account, no API key.
 - Rings turn yellow when you're a little over a goal and red when you're well over. Protein and fibre turn green when you reach them.
 - Weigh in once a week and your goals adjust to your new weight.
