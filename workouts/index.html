@@ -30,20 +30,26 @@ summary::after{content:"";width:9px;height:9px;border:solid var(--accent);border
 .pic i::after{content:"";border:solid transparent;border-width:12px 0 12px 19px;border-left-color:#fff;margin-left:5px}
 .t{font-weight:700;margin-top:8px}.row{display:flex;align-items:center;gap:8px}.row span{flex:1;color:var(--muted);font-size:14px}
 footer{font-size:14px;color:var(--muted)}footer>p{text-align:center;margin:18px 0}footer details p{margin-top:8px}
-textarea,input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-block:6px}
+textarea,input,select{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-block:6px}
 textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
-#copy,#save{min-height:48px;padding:8px 20px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+#copy,#save,#vadd{min-height:48px;padding:8px 20px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="../" aria-label="Back to Boussole home"><span aria-hidden="true">‹</span><img src="../icon-180.png" alt="">Workouts</a></header>
 <p class="day" id="date"></p>
 <section class="card plan"><div id="today" aria-live="polite"><h2>One moment…</h2></div><p id="tom" hidden></p><a class="link" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener">Change it in Google Calendar ↗</a></section>
 <main id="steps"></main>
 <footer><p>Stop any foot exercise that makes the pain sharper.</p>
+<details class="card fold"><summary>My videos</summary>
+<label for="vu">YouTube link</label><input id="vu" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
+<label for="vs">Add it to</label><select id="vs"></select>
+<label for="vt">Name</label><input id="vt" autocomplete="off" maxlength="60">
+<label for="vm">Minutes (optional)</label><input id="vm" type="number" inputmode="numeric" min="1" max="180">
+<button id="vadd">Add video</button><p id="vmsg" role="status"></p><div id="mylist"></div></details>
 <details class="card fold"><summary>Connect my calendar</summary>
 <p>1. Copy this code into a new project at script.google.com, signed in to the Google account that holds your workout calendar. Replace NAME OF YOUR CALENDAR with its exact name.</p>
 <textarea id="code" readonly aria-label="Calendar code">function doGet() {
   var cal = CalendarApp.getCalendarsByName('NAME OF YOUR CALENDAR')[0];
-  var tz = 'America/Toronto', now = new Date();
+  var tz = Session.getScriptTimeZone(), now = new Date();
   var day = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
   var from = new Date(now.getTime() - 864e5), to = new Date(now.getTime() + 2 * 864e5);
   var events = cal.getEvents(from, to).map(function (e) {
@@ -71,14 +77,16 @@ const STEPS=[
   ['NO3D0OL2gjg','AxisBoard: diagonal balance','Unity Fitness',1],
   ['EmuntFIetYs','7 foot exercises on a similar board','Sure Cure',1]],
   more:['AxisBoard guided exercises (Sidekick app)','https://apps.apple.com/ca/app/sidekick-relief-recovery/id6759810159']},
- {id:'warm',n:'Warm-up',s:'5 min',v:[
-  ['F7nY1Tl7qd8','Running warm-up','nourishmovelove',5],
+ {id:'warm',n:'Warm-up',s:'5 to 7 min',v:[
+  ['F7nY1Tl7qd8','Running warm-up','Nourish Move Love',6],
+  ['GRnoJuCE9DY','Warm-up for home workouts','Nourish Move Love',7],
   ['98jrkHkOfsM','Lower body mobility','Vicky Plamenova',5],
   ['vD5zKJ6ZTDU','Morning mobility','Primal Mobility',5],
   ['Bpsoqk8v_bE','Daily mobility, all standing','Lucy Wyndham-Read',5]]},
  {id:'runner',n:'Runner strength',v:[
   ['6PWmq52I-JY','Strength in Running (gentle)','',30],
-  ['U3Ek7BazKwU','Strength workout every runner needs (heavy)','nourishmovelove',35],
+  ['U3Ek7BazKwU','Strength workout every runner needs (heavy)','Nourish Move Love',35],
+  ['MO7w7ojcEck','Core for runners, no equipment','Nourish Move Love',11],
   ['R_tb3bpU8x0','Bodyweight strength for runners','mobility by julia reppel',31],
   ['dSEobUGK7U4','Home workout for runners, no equipment','The Running Channel',29]]},
  {id:'full',n:'Esvaran full body',v:[
@@ -87,20 +95,25 @@ const STEPS=[
   ['b-LMuKIdMYM','Dumbbells and cardio','Esvaran Fitness',24],
   ['lbbU577jftQ','Dumbbell strength','Esvaran Fitness',27],
   ['zfKhVilJ5Co','Dumbbells and bodyweight','Esvaran Fitness',27]]},
- {id:'cool',n:'Cool-down',s:'5 min',v:[
+ {id:'cool',n:'Cool-down',s:'5 to 9 min',v:[
+  ['VHKtOpboEug','Daily mobility, all levels','Nourish Move Love',7],
+  ['WUKHM6-ekJM','Hip mobility for tight hips','Nourish Move Love',9],
+  ['oof0kc6PEZQ','Lower back stretches','Nourish Move Love',9],
   ['52T5vTIviqc','Post-run cool-down','The Run Experience',5],
   ['yBjtlZnBkUs','Hip mobility','mobility by julia reppel',5],
   ['FzFsDBGpTeU','Ankle stretches','Journey to Mobility',5],
   ['whf9pRHbH0o','Stretching routine','Strength Side',5]]}];
+const BASE=STEPS.map(s=>s.v.slice()),MK='move.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK))||[]}catch(e){}
+const merge=()=>STEPS.forEach((s,i)=>{s.v=BASE[i].concat(mine.filter(m=>m.s===s.id).map(m=>[m.id,m.t,m.by||'Added by you',m.m||0]))});merge();
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const KEY='move.v1';let pick={};try{pick=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
-let day='',busy=true,cal={},turn=0,playing=null;
+let day='',busy=true,runDay=false,cal={},turn=0,playing=null;
 const UK='move.cal';let url='';try{url=localStorage.getItem(UK)||''}catch(e){}
 
 /* a different video each day; Another changes it for today only */
-const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;const own=s.v.findIndex(v=>cal[v[0]]);if(own>=0)return own;const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
+const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;const own=s.v.findIndex(v=>cal[v[0]]);if(own>=0)return own;if(s.id==='warm'&&runDay)return 0;const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
 const opened=new Set();
 function video(s){
  const f=document.createDocumentFragment(),i=pickOf(s),v=s.v[i],row=el('div','row');
@@ -132,7 +145,7 @@ const on=(e,k)=>{const s=e.start||{},n=e.end||{};return s.date?s.date<=k&&k<(n.d
 function say(t,p){$('today').replaceChildren(el('h2','',t));if(p)$('today').append(el('p','',p))}
 function show(list){
  const now=list.filter(e=>on(e,day)&&e.status!=='cancelled'),tk=key(plus(new Date(),1)),tom=list.filter(e=>on(e,tk)&&e.status!=='cancelled');
- cal={};busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
+ cal={};runDay=now.some(e=>/🏃|\brun\b/i.test(e.summary||'')&&!/strength/i.test(e.summary||''));busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
  if(!now.length)say('Nothing planned today','Just your feet today.');
  else{$('today').replaceChildren();now.forEach(e=>{
   for(const m of String(e.description||'').matchAll(/(?:v=|youtu\.be\/)([\w-]{11})/g))cal[m[1]]=e.summary||'Workout';
@@ -140,7 +153,7 @@ function show(list){
  $('tom').hidden=false;$('tom').textContent='Tomorrow: '+(tom.map(e=>e.summary||'Workout').join(', ')||'nothing planned');
  draw();
 }
-const fail=t=>{cal={};busy=true;$('tom').hidden=true;say('Your videos are ready',t||'I couldn’t read your calendar just now.');draw()};
+const fail=t=>{cal={};runDay=false;busy=true;$('tom').hidden=true;say('Your videos are ready',t||'I couldn’t read your calendar just now.');draw()};
 async function load(){
  const n=new Date(),mine=++turn;day=key(n);
  $('date').textContent=n.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});
@@ -149,6 +162,18 @@ async function load(){
  catch(e){if(mine===turn)fail()}
 }
 $('save').onclick=()=>{const v=$('url').value.trim();if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){$('msg').textContent='That should start with https://script.google.com and end with /exec.';return}url=v;try{v?localStorage.setItem(UK,v):localStorage.removeItem(UK)}catch(e){}$('url').value='';$('msg').textContent=v?'Saved on this phone.':'Calendar disconnected.';load();scrollTo(0,0)};
+const ytId=u=>{const m=String(u).trim().match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})(?![\w-])/)||String(u).trim().match(/^([\w-]{11})$/);return m?m[1]:null};
+let by='';
+const keep=()=>{let ok=true;try{localStorage.setItem(MK,JSON.stringify(mine))}catch(e){ok=false}merge();playing=null;draw();list();return ok};
+function list(){$('mylist').replaceChildren(...mine.map(m=>{const d=el('div','row my');d.append(el('span','',m.t+' · '+(STEPS.find(s=>s.id===m.s)||{n:''}).n));const b=el('button','link','Remove');b.type='button';b.setAttribute('aria-label','Remove '+m.t);b.onclick=()=>{mine=mine.filter(x=>x!==m);keep();$('vmsg').textContent='Removed.'};d.append(b);return d}))}
+$('vs').replaceChildren(...STEPS.map(s=>{const o=el('option','',s.n);o.value=s.id;return o}));
+$('vu').oninput=async()=>{const id=ytId($('vu').value);by='';$('vmsg').textContent='';if(!id)return;try{const q=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(!q.ok)return;const j=await q.json();if(ytId($('vu').value)!==id)return;by=String(j.author_name||'').slice(0,40);if(!$('vt').value)$('vt').value=String(j.title||'').slice(0,60)}catch(e){}};
+$('vadd').onclick=()=>{const id=ytId($('vu').value),s=$('vs').value,S=STEPS.find(x=>x.id===s);
+ if(!id){$('vmsg').textContent='Paste a YouTube link first.';return}
+ if(S.v.some(v=>v[0]===id)){$('vmsg').textContent='That video is already in '+S.n+'.';return}
+ mine.push({s,id,t:$('vt').value.trim()||'My video',by,m:Math.max(0,Math.min(180,parseInt($('vm').value,10)||0))});
+ const ok=keep();$('vu').value=$('vt').value=$('vm').value='';by='';$('vmsg').textContent=ok?'Added to '+S.n+'.':'Added for now, but this browser couldn’t save it.'};
+list();
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('copy').textContent='Copied'}catch(e){$('code').select()}};
 load();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!playing)load()});
