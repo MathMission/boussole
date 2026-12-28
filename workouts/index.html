@@ -69,13 +69,16 @@ textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
 {
 /* To add a video: [YouTube id, title, who, minutes] */
 const STEPS=[
- {id:'feet',n:'Feet',s:'every day, 5 min or less',v:[
-  ['H1IG3RHHe-U','Morning routine for plantar fasciitis','Dr. Kristie Ennis',5],
-  ['lah3Dy-10FE','5 best exercises: stretch and strength','Dr. Kristie Ennis',5],
-  ['WtQaIeeQG80','Top exercises and stretches','Foothills Sports Medicine Physical Therapy',2],
-  ['U3wbu0l8OZ0','Best exercise for plantar fasciitis','Physiotutors',2],
-  ['NO3D0OL2gjg','AxisBoard: diagonal balance','Unity Fitness',1],
-  ['EmuntFIetYs','7 foot exercises on a similar board','Sure Cure',1]],
+ {id:'feet',n:'Feet',s:'every day, 5 to 11 min',v:[
+  ['jtBEmMPO6R0','Plantar fasciitis routine','Run Better with Ash',11],
+  ['kYqnbQNzxko','Yoga for plantar fasciitis and heel pain','Yoga with Joelle',11],
+  ['MEDbakjzl2Y','Release toes, feet and ankles (small ball)','Julia Reppel',7],
+  ['-i0TVJfC9Zk','Plantar fasciitis routine, with rolling','Adam, Movement Therapy',8],
+  ['ilYNzLVzGok','Foot and ankle strength','Julia Reppel',6],
+  ['9GiLEupJq40','Yoga for feet','Yoga with Joelle',11],
+  ['FzFsDBGpTeU','Feet and ankle stretches','Journey to Mobility',7],
+  ['BNAq6yYWfd0','Beginner feet and ankle strength','Tom Morrison',6],
+  ['UJ9ki8tjG1A','Ankle mobility','Julia Reppel',5]],
   more:['AxisBoard guided exercises (Sidekick app)','https://apps.apple.com/ca/app/sidekick-relief-recovery/id6759810159']},
  {id:'warm',n:'Warm-up',s:'5 to 12 min',v:[
   ['F7nY1Tl7qd8','Running warm-up','Nourish Move Love',6],
@@ -109,9 +112,8 @@ const STEPS=[
   ['A7QkCUZT_-A','Active recovery yoga','Nourish Move Love',10],
   ['ZNC8KXEsRVA','Active recovery, all standing','Nourish Move Love',11],
   ['g6LjX16ejNY','Upper body stretch','Nourish Move Love',9],
-  ['52T5vTIviqc','Post-run cool-down','The Run Experience',5],
+  ['52T5vTIviqc','Post-run cool-down','The Run Experience',8],
   ['yBjtlZnBkUs','Hip mobility','mobility by julia reppel',5],
-  ['FzFsDBGpTeU','Ankle stretches','Journey to Mobility',5],
   ['whf9pRHbH0o','Stretching routine','Strength Side',5]]}];
 const BASE=STEPS.map(s=>s.v.slice()),MK='move.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK))||[]}catch(e){}
 const HK='move.hidden';let hidden=[];try{hidden=JSON.parse(localStorage.getItem(HK))||[]}catch(e){}
