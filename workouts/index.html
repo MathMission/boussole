@@ -28,7 +28,7 @@ summary::after{content:"";width:9px;height:9px;border:solid var(--accent);border
 .pic img,.frame iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
 .pic i{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:rgba(31,95,209,.92);display:grid;place-items:center}
 .pic i::after{content:"";border:solid transparent;border-width:12px 0 12px 19px;border-left-color:#fff;margin-left:5px}
-.t{font-weight:700;margin-top:8px}.row{display:flex;align-items:center;gap:8px}.row span{flex:1;color:var(--muted);font-size:14px}
+.t{font-weight:700;margin-top:8px}.by{color:var(--muted);font-size:14px}main .row{gap:14px}main .link{padding:0}.quiet{color:var(--muted);margin-left:auto}.row{display:flex;align-items:center;gap:8px}.row span{flex:1;color:var(--muted);font-size:14px}
 footer{font-size:14px;color:var(--muted)}footer>p{text-align:center;margin:18px 0}footer details p{margin-top:8px}
 textarea,input,select{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-block:6px}
 textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
@@ -44,7 +44,7 @@ textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
 <label for="vs">Add it to</label><select id="vs"></select>
 <label for="vt">Name</label><input id="vt" autocomplete="off" maxlength="60">
 <label for="vm">Minutes (optional)</label><input id="vm" type="number" inputmode="numeric" min="1" max="180">
-<button id="vadd">Add video</button><p id="vmsg" role="status"></p><div id="mylist"></div></details>
+<button id="vadd">Add video</button><p id="vmsg" role="status"></p><div id="mylist"></div><h3 id="offhead" hidden>Removed videos</h3><div id="offlist"></div></details>
 <details class="card fold"><summary>Connect my calendar</summary>
 <p>1. Copy this code into a new project at script.google.com, signed in to the Google account that holds your workout calendar. Replace NAME OF YOUR CALENDAR with its exact name.</p>
 <textarea id="code" readonly aria-label="Calendar code">function doGet() {
@@ -114,7 +114,10 @@ const STEPS=[
   ['FzFsDBGpTeU','Ankle stretches','Journey to Mobility',5],
   ['whf9pRHbH0o','Stretching routine','Strength Side',5]]}];
 const BASE=STEPS.map(s=>s.v.slice()),MK='move.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK))||[]}catch(e){}
-const merge=()=>STEPS.forEach((s,i)=>{s.v=BASE[i].concat(mine.filter(m=>m.s===s.id&&!BASE[i].some(v=>v[0]===m.id)).map(m=>[m.id,m.t,m.by||'Added by you',m.m||0]))});merge();
+const HK='move.hidden';let hidden=[];try{hidden=JSON.parse(localStorage.getItem(HK))||[]}catch(e){}
+const every=i=>BASE[i].concat(mine.filter(m=>m.s===STEPS[i].id&&!BASE[i].some(v=>v[0]===m.id)).map(m=>[m.id,m.t,m.by||'Added by you',m.m||0]));
+/* removed videos leave the rotation; a section always keeps at least one */
+const merge=()=>STEPS.forEach((s,i)=>{const all=every(i),L=all.filter(v=>!hidden.includes(v[0]));s.v=L.length?L:all.slice(0,1)});merge();
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const KEY='move.v1';let pick={};try{pick=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -123,18 +126,23 @@ let day='',busy=true,runDay=false,cal={},turn=0,playing=null;
 const UK='move.cal';let url='';try{url=localStorage.getItem(UK)||''}catch(e){}
 
 /* a different video each day; Another changes it for today only */
-const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;const own=s.v.findIndex(v=>cal[v[0]]);if(own>=0)return own;if(s.id==='warm'&&runDay)return 0;const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
+const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;const own=s.v.findIndex(v=>cal[v[0]]);if(own>=0)return own;if(s.id==='warm'&&runDay)return Math.max(0,s.v.findIndex(v=>v[0]==='F7nY1Tl7qd8'));const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
 const opened=new Set();
+let gone=null;
+function saveHidden(){try{localStorage.setItem(HK,JSON.stringify(hidden))}catch(e){}merge();playing=null;draw();list()}
+function putBack(id){hidden=hidden.filter(x=>x!==id);if(gone&&gone.id===id)gone=null;saveHidden()}
 function video(s){
  const f=document.createDocumentFragment(),i=pickOf(s),v=s.v[i],row=el('div','row');
  let box;
  if(playing===s.id){box=el('div','frame');const p=el('iframe');p.src='https://www.youtube-nocookie.com/embed/'+v[0]+'?autoplay=1&playsinline=1&rel=0';p.title=v[1];p.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';p.allowFullscreen=true;box.append(p)}
  else{box=el('button','pic');box.id='pic-'+s.id;box.setAttribute('aria-label','Play '+v[1]);const m=el('img');m.src='https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg';m.alt='';m.loading='lazy';m.onerror=()=>m.remove();box.append(m,el('i'));box.onclick=()=>{playing=s.id;draw()}}
- row.append(el('span','',[v[3]?v[3]+' min':'',v[2]].filter(Boolean).join(', ')));
+
  if(s.v.length>1){const b=el('button','link','Another ↻');b.id='next-'+s.id;b.setAttribute('aria-label','Another '+s.n+' video');
-  b.onclick=()=>{if(playing===s.id)playing=null;pick[s.id]={i:(i+1)%s.v.length,d:day};try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}draw(b.id)};row.append(b)}
+  b.onclick=()=>{gone=null;if(playing===s.id)playing=null;pick[s.id]={i:(i+1)%s.v.length,d:day};try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}draw(b.id)};row.append(b)}
  const yt=el('a','more','YouTube ↗');yt.href='https://www.youtube.com/watch?v='+v[0];yt.target='_blank';yt.rel='noopener';yt.setAttribute('aria-label','Open in YouTube');row.append(yt);
- f.append(box,el('p','t',v[1]),row);
+ if(s.v.length>1&&STEPS.includes(s)){const x=el('button','link quiet','Remove');x.id='rm-'+s.id;x.setAttribute('aria-label','Remove '+v[1]);x.onclick=()=>{hidden.push(v[0]);gone={s:s.id,id:v[0],t:v[1]};pick[s.id]={i,d:day};saveHidden()};row.append(x)}
+ f.append(box,el('p','t',v[1]),el('p','by',[v[3]?v[3]+' min':'',v[2]].filter(Boolean).join(', ')),row);
+ if(gone&&gone.s===s.id){const g=el('div','row gone'),u=el('button','link','Undo');g.setAttribute('role','status');u.onclick=()=>putBack(gone.id);g.append(el('span','','Removed “'+gone.t+'”'),u);f.append(g)}
  if(s.more){const m=el('a','more',s.more[0]);m.href=s.more[1];m.target='_blank';m.rel='noopener';f.append(m)}
  return f}
 function fold(id,name,sub,list){
@@ -142,7 +150,7 @@ function fold(id,name,sub,list){
  d.ontoggle=()=>{if(d.open)opened.add(id);else{opened.delete(id);if(d.isConnected&&list.some(s=>s.id===playing)){playing=null;draw()}}};
  list.forEach(s=>{if(list.length>1)d.append(el('h3','',s.n));d.append(video(s))});return d}
 function draw(focus){
- const [feet,warm,runner,full,cool]=STEPS,has=s=>s.v.some(v=>cal[v[0]]),strong=[runner,full],now=strong.filter(has),known=new Set(STEPS.flatMap(s=>s.v.map(v=>v[0])));
+ const [feet,warm,runner,full,cool]=STEPS,has=s=>every(STEPS.indexOf(s)).some(v=>cal[v[0]]),strong=[runner,full],now=strong.filter(has),known=new Set(STEPS.flatMap((s,i)=>every(i).map(v=>v[0])));
  const extra=Object.keys(cal).filter(k=>!known.has(k)).map(k=>({id:'x'+k,n:cal[k],v:[[k,cal[k],'',0]]}));
  const main=[...now,...extra],rest=strong.filter(s=>!now.includes(s)),others=busy?rest:[warm,...rest,cool];
  const open=s=>{const c=el('section','card now');c.append(el('h2','',s.n),video(s));return c};
@@ -175,11 +183,14 @@ $('save').onclick=()=>{const v=$('url').value.trim();if(v&&!/^https:\/\/script\.
 const ytId=u=>{const m=String(u).trim().match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})(?![\w-])/)||String(u).trim().match(/^([\w-]{11})$/);return m?m[1]:null};
 let by='';
 const keep=()=>{let ok=true;try{localStorage.setItem(MK,JSON.stringify(mine))}catch(e){ok=false}merge();playing=null;draw();list();return ok};
-function list(){$('mylist').replaceChildren(...mine.map(m=>{const d=el('div','row my');d.append(el('span','',m.t+' · '+(STEPS.find(s=>s.id===m.s)||{n:''}).n));const b=el('button','link','Remove');b.type='button';b.setAttribute('aria-label','Remove '+m.t);b.onclick=()=>{mine=mine.filter(x=>x!==m);keep();$('vmsg').textContent='Removed.'};d.append(b);return d}))}
+function list(){$('mylist').replaceChildren(...mine.map(m=>{const d=el('div','row my');d.append(el('span','',m.t+' · '+(STEPS.find(s=>s.id===m.s)||{n:''}).n));const b=el('button','link','Remove');b.type='button';b.setAttribute('aria-label','Remove '+m.t);b.onclick=()=>{mine=mine.filter(x=>x!==m);keep();$('vmsg').textContent='Removed.'};d.append(b);return d}));
+ const off=STEPS.flatMap((s,i)=>every(i).filter(v=>hidden.includes(v[0])).map(v=>[s,v]));$('offhead').hidden=!off.length;
+ $('offlist').replaceChildren(...off.map(([s,v])=>{const d=el('div','row my'),b=el('button','link','Put back');d.append(el('span','',v[1]+' · '+s.n));b.setAttribute('aria-label','Put back '+v[1]);b.onclick=()=>putBack(v[0]);d.append(b);return d}))}
 $('vs').replaceChildren(...STEPS.map(s=>{const o=el('option','',s.n);o.value=s.id;return o}));
 $('vu').oninput=async()=>{const id=ytId($('vu').value);by='';$('vmsg').textContent='';if(!id)return;try{const q=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(!q.ok)return;const j=await q.json();if(ytId($('vu').value)!==id)return;by=String(j.author_name||'').slice(0,40);if(!$('vt').value)$('vt').value=String(j.title||'').slice(0,60)}catch(e){}};
 $('vadd').onclick=()=>{const id=ytId($('vu').value),s=$('vs').value,S=STEPS.find(x=>x.id===s);
  if(!id){$('vmsg').textContent='Paste a YouTube link first.';return}
+ if(hidden.includes(id)&&every(STEPS.indexOf(S)).some(v=>v[0]===id)){putBack(id);$('vu').value=$('vt').value=$('vm').value='';$('vmsg').textContent='Put back in '+S.n+'.';return}
  if(S.v.some(v=>v[0]===id)){$('vmsg').textContent='That video is already in '+S.n+'.';return}
  mine.push({s,id,t:$('vt').value.trim()||'My video',by,m:Math.max(0,Math.min(180,parseInt($('vm').value,10)||0))});
  const ok=keep();$('vu').value=$('vt').value=$('vm').value='';by='';$('vmsg').textContent=ok?'Added to '+S.n+'.':'Added for now, but this browser couldn’t save it.'};
