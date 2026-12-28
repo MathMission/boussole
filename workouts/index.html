@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" type="image/png" href="../icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1F5FD1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Workouts"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Today’s workout, with foot exercises, a warm-up and a cool-down.">
+<meta name="robots" content="noindex">
+<title>Workouts · Boussole</title>
+<style>
+:root{color-scheme:light dark;--gold:light-dark(#e6a417,#f6c445);--goldtx:light-dark(#9a6a00,#f6c445);--bg:light-dark(#F2F5FA,#10141c);--card:light-dark(#fff,#1a2130);--ink:light-dark(#152033,#e6ecf6);--muted:light-dark(#5a6780,#9aa8c0);--line:light-dark(#DCE3EF,#2b3548);--accent:light-dark(#1F5FD1,#6EA2FF);--on-accent:light-dark(#fff,#0b1426);--track:light-dark(#DFE8F7,#26324a);--chip:light-dark(#E8EEF8,#232d40);--ok:light-dark(#1E8E5A,#5fd39b);--warn:light-dark(#D99A00,#f2c14e);--bad:light-dark(#D23B2F,#ff7b70);--rest:light-dark(#3FA7E8,#7cc6f5);--goal:light-dark(#1F5FD1,#6EA2FF);--mt:light-dark(#8A4FD8,#C39BFF)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+.top{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px;margin-right:auto;min-height:44px;color:var(--ink);text-decoration:none}.brand img{width:28px;height:28px;border-radius:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 14px;margin-bottom:14px}
+h1,h2,h3,p{margin:0}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.day{text-align:center;font-size:17px;font-weight:700;min-height:40px;margin-bottom:12px}
+.plan h2{font-size:26px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}.plan h2+h2{margin-top:10px}
+.plan p{color:var(--muted);margin-top:6px;white-space:pre-line}#tom{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.link{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:14px;cursor:pointer;min-height:44px;padding:0 4px;display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none}
+.plan .link{padding:0}.more{color:var(--accent);font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px;text-decoration:none;padding:0 4px}
+.fold{padding:0 14px}.fold[open]{padding-bottom:10px}
+summary{list-style:none;cursor:pointer;min-height:58px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;color:var(--ink)}
+summary::-webkit-details-marker{display:none}summary small{font-weight:400;font-size:14px;color:var(--muted);flex:1}
+summary::after{content:"";width:9px;height:9px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px 0 auto}details[open]>summary::after{transform:rotate(45deg)}
+.now h2{font-size:17px;margin-bottom:10px}h3{font-size:15px;margin:14px 0 8px}
+.pic,.frame{display:block;position:relative;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;background:#10204a;cursor:pointer}
+.pic img,.frame iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
+.pic i{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:rgba(31,95,209,.92);display:grid;place-items:center}
+.pic i::after{content:"";border:solid transparent;border-width:12px 0 12px 19px;border-left-color:#fff;margin-left:5px}
+.t{font-weight:700;margin-top:8px}.row{display:flex;align-items:center;gap:8px}.row span{flex:1;color:var(--muted);font-size:14px}
+footer{font-size:14px;color:var(--muted)}footer>p{text-align:center;margin:18px 0}footer details p{margin-top:8px}
+textarea,input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-block:6px}
+textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
+#copy,#save{min-height:48px;padding:8px 20px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+</style></head><body><div class="wrap">
+<header class="top"><a class="brand" href="../" aria-label="Back to Boussole home"><span aria-hidden="true">‹</span><img src="../icon-180.png" alt="">Workouts</a></header>
+<p class="day" id="date"></p>
+<section class="card plan"><div id="today" aria-live="polite"><h2>One moment…</h2></div><p id="tom" hidden></p><a class="link" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener">Change it in Google Calendar ↗</a></section>
+<main id="steps"></main>
+<footer><p>Stop any foot exercise that makes the pain sharper.</p>
+<details class="card fold"><summary>Connect my calendar</summary>
+<p>1. Copy this code into a new project at script.google.com, signed in to the Google account that holds your workout calendar. Replace NAME OF YOUR CALENDAR with its exact name.</p>
+<textarea id="code" readonly aria-label="Calendar code">function doGet() {
+  var cal = CalendarApp.getCalendarsByName('NAME OF YOUR CALENDAR')[0];
+  var tz = 'America/Toronto', now = new Date();
+  var day = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
+  var from = new Date(now.getTime() - 864e5), to = new Date(now.getTime() + 2 * 864e5);
+  var events = cal.getEvents(from, to).map(function (e) {
+    var all = e.isAllDayEvent();
+    return {
+      summary: e.getTitle(), description: e.getDescription(),
+      start: all ? { date: day(e.getAllDayStartDate()) } : { dateTime: e.getStartTime().toISOString() },
+      end: all ? { date: day(e.getAllDayEndDate()) } : { dateTime: e.getEndTime().toISOString() }
+    };
+  });
+  return ContentService.createTextOutput(JSON.stringify({ events: events }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</textarea><button id="copy">Copy code</button>
+<p style="margin-top:14px">2. Choose Deploy, New deployment, Web app. Run it as you, with access for anyone. Anyone who has the link it gives you can read these few days of workouts, so keep it private.</p>
+<label for="url">3. Paste that link here</label><input id="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"><button id="save">Save link</button><p id="msg" role="status"></p></details></footer></div>
+<script>
+{
+/* To add a video: [YouTube id, title, who, minutes] */
+const STEPS=[
+ {id:'feet',n:'Feet',s:'every day, 5 min or less',v:[
+  ['H1IG3RHHe-U','Morning routine for plantar fasciitis','Dr. Kristie Ennis',5],
+  ['lah3Dy-10FE','5 best exercises: stretch and strength','Dr. Kristie Ennis',5],
+  ['WtQaIeeQG80','Top exercises and stretches','Foothills Sports Medicine Physical Therapy',2],
+  ['U3wbu0l8OZ0','Best exercise for plantar fasciitis','Physiotutors',2],
+  ['NO3D0OL2gjg','AxisBoard: diagonal balance','Unity Fitness',1],
+  ['EmuntFIetYs','7 foot exercises on a similar board','Sure Cure',1]],
+  more:['AxisBoard guided exercises (Sidekick app)','https://apps.apple.com/ca/app/sidekick-relief-recovery/id6759810159']},
+ {id:'warm',n:'Warm-up',s:'5 min',v:[
+  ['F7nY1Tl7qd8','Running warm-up','nourishmovelove',5],
+  ['98jrkHkOfsM','Lower body mobility','Vicky Plamenova',5],
+  ['vD5zKJ6ZTDU','Morning mobility','Primal Mobility',5],
+  ['Bpsoqk8v_bE','Daily mobility, all standing','Lucy Wyndham-Read',5]]},
+ {id:'runner',n:'Runner strength',v:[
+  ['6PWmq52I-JY','Strength in Running (gentle)','',30],
+  ['U3Ek7BazKwU','Strength workout every runner needs (heavy)','nourishmovelove',35],
+  ['R_tb3bpU8x0','Bodyweight strength for runners','mobility by julia reppel',31],
+  ['dSEobUGK7U4','Home workout for runners, no equipment','The Running Channel',29]]},
+ {id:'full',n:'Esvaran full body',v:[
+  ['ZrepZcqYma8','Bodyweight, no equipment','Esvaran Fitness',24],
+  ['b-LMuKIdMYM','Dumbbells and cardio','Esvaran Fitness',24],
+  ['lbbU577jftQ','Dumbbell strength','Esvaran Fitness',27],
+  ['zfKhVilJ5Co','Dumbbells and bodyweight','Esvaran Fitness',27]]},
+ {id:'cool',n:'Cool-down',s:'5 min',v:[
+  ['52T5vTIviqc','Post-run cool-down','The Run Experience',5],
+  ['yBjtlZnBkUs','Hip mobility','mobility by julia reppel',5],
+  ['FzFsDBGpTeU','Ankle stretches','Journey to Mobility',5],
+  ['whf9pRHbH0o','Stretching routine','Strength Side',5]]}];
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const KEY='move.v1';let pick={};try{pick=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+let day='',busy=true,cal={},turn=0,playing=null;
+const UK='move.cal';let url='';try{url=localStorage.getItem(UK)||''}catch(e){}
+
+/* a different video each day; Another changes it for today only */
+const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;const own=s.v.findIndex(v=>cal[v[0]]);if(own>=0)return own;const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
+const opened=new Set();
+function video(s){
+ const f=document.createDocumentFragment(),i=pickOf(s),v=s.v[i],row=el('div','row');
+ let box;
+ if(playing===s.id){box=el('div','frame');const p=el('iframe');p.src='https://www.youtube-nocookie.com/embed/'+v[0]+'?autoplay=1&playsinline=1&rel=0';p.title=v[1];p.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';p.allowFullscreen=true;box.append(p)}
+ else{box=el('button','pic');box.id='pic-'+s.id;box.setAttribute('aria-label','Play '+v[1]);const m=el('img');m.src='https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg';m.alt='';m.loading='lazy';m.onerror=()=>m.remove();box.append(m,el('i'));box.onclick=()=>{playing=s.id;draw()}}
+ row.append(el('span','',[v[3]?v[3]+' min':'',v[2]].filter(Boolean).join(', ')));
+ if(s.v.length>1){const b=el('button','link','Another ↻');b.id='next-'+s.id;b.setAttribute('aria-label','Another '+s.n+' video');
+  b.onclick=()=>{if(playing===s.id)playing=null;pick[s.id]={i:(i+1)%s.v.length,d:day};try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}draw(b.id)};row.append(b)}
+ const yt=el('a','more','YouTube ↗');yt.href='https://www.youtube.com/watch?v='+v[0];yt.target='_blank';yt.rel='noopener';yt.setAttribute('aria-label','Open in YouTube');row.append(yt);
+ f.append(box,el('p','t',v[1]),row);
+ if(s.more){const m=el('a','more',s.more[0]);m.href=s.more[1];m.target='_blank';m.rel='noopener';f.append(m)}
+ return f}
+function fold(id,name,sub,list){
+ const d=el('details','card fold'),h=el('summary','',name);h.append(el('small','',sub||''));d.append(h);d.open=opened.has(id);
+ d.ontoggle=()=>{if(d.open)opened.add(id);else{opened.delete(id);if(d.isConnected&&list.some(s=>s.id===playing)){playing=null;draw()}}};
+ list.forEach(s=>{if(list.length>1)d.append(el('h3','',s.n));d.append(video(s))});return d}
+function draw(focus){
+ const [feet,warm,runner,full,cool]=STEPS,has=s=>s.v.some(v=>cal[v[0]]),strong=[runner,full],now=strong.filter(has),known=new Set(STEPS.flatMap(s=>s.v.map(v=>v[0])));
+ const extra=Object.keys(cal).filter(k=>!known.has(k)).map(k=>({id:'x'+k,n:cal[k],v:[[k,cal[k],'',0]]}));
+ const main=[...now,...extra],rest=strong.filter(s=>!now.includes(s)),others=busy?rest:[warm,...rest,cool];
+ const open=s=>{const c=el('section','card now');c.append(el('h2','',s.n),video(s));return c};
+ $('steps').replaceChildren(fold('feet',feet.n,feet.s,[feet]),...(busy?[fold('warm',warm.n,warm.s,[warm])]:[]),...main.map(open),...(busy?[fold('cool',cool.n,cool.s,[cool])]:[]),...(others.length?[fold('other','Other videos','',others)]:[]));
+ if(focus&&$(focus))$(focus).focus({preventScroll:true});
+}
+/* plain text only; drops link lines and the "original plan" note */
+const plain=h=>(new DOMParser().parseFromString(String(h||'').replace(/<br\s*\/?>|<\/p>/gi,'\n'),'text/html').body.textContent||'').split('\n').filter(l=>l.trim()&&!/https?:/.test(l)&&!/^original plan/i.test(l.trim())).join('\n').trim();
+const on=(e,k)=>{const s=e.start||{},n=e.end||{};return s.date?s.date<=k&&k<(n.date||s.date+'~'):!!s.dateTime&&key(new Date(s.dateTime))===k};
+function say(t,p){$('today').replaceChildren(el('h2','',t));if(p)$('today').append(el('p','',p))}
+function show(list){
+ const now=list.filter(e=>on(e,day)&&e.status!=='cancelled'),tk=key(plus(new Date(),1)),tom=list.filter(e=>on(e,tk)&&e.status!=='cancelled');
+ cal={};busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
+ if(!now.length)say('Nothing planned today','Just your feet today.');
+ else{$('today').replaceChildren();now.forEach(e=>{
+  for(const m of String(e.description||'').matchAll(/(?:v=|youtu\.be\/)([\w-]{11})/g))cal[m[1]]=e.summary||'Workout';
+  $('today').append(el('h2','',e.summary||'Workout'));const d=plain(e.description);if(d)$('today').append(el('p','',d))})}
+ $('tom').hidden=false;$('tom').textContent='Tomorrow: '+(tom.map(e=>e.summary||'Workout').join(', ')||'nothing planned');
+ draw();
+}
+const fail=t=>{cal={};busy=true;$('tom').hidden=true;say('Your videos are ready',t||'I couldn’t read your calendar just now.');draw()};
+async function load(){
+ const n=new Date(),mine=++turn;day=key(n);
+ $('date').textContent=n.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});
+ if(!url)return fail('Connect your calendar at the bottom of this page to see today’s workout here.');
+ try{const q=await fetch(url,{cache:'no-store'});if(!q.ok)throw 0;const p=await q.json();if(mine===turn){if(!Array.isArray(p.events))throw 0;show(p.events)}}
+ catch(e){if(mine===turn)fail()}
+}
+$('save').onclick=()=>{const v=$('url').value.trim();if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){$('msg').textContent='That should start with https://script.google.com and end with /exec.';return}url=v;try{v?localStorage.setItem(UK,v):localStorage.removeItem(UK)}catch(e){}$('url').value='';$('msg').textContent=v?'Saved on this phone.':'Calendar disconnected.';load();scrollTo(0,0)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('copy').textContent='Copied'}catch(e){$('code').select()}};
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!playing)load()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
+}
+</script></body></html>

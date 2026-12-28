@@ -4,7 +4,14 @@ A free, private food compass for runners, and for anyone who moves.
 
 It isn't meant to replace Strava, your watch or your training plan. It answers one everyday question: how much should I eat today to fuel what I'm doing?
 
-## What it does
+## Two sections
+
+The home page opens either one, and each works on its own.
+
+- **Nutrition** (`nutrition/`): the food compass described below.
+- **Workouts** (`workouts/`): today's workout, read from your own Google Calendar if you connect it, plus short foot, warm-up and cool-down videos. The videos play from YouTube.
+
+## What Nutrition does
 
 - Tell it what kind of exerciser you are: a runner in base training, a runner training for a race, other exercise, or no regular exercise.
 - Each day, tap what you're doing (easy run, intervals, long run, race, strength, cardio and more). Your calorie, protein, carb, fat and fibre goals adjust to match.
@@ -15,7 +22,7 @@ It isn't meant to replace Strava, your watch or your training plan. It answers o
 
 ## Your data
 
-Everything stays in your own browser, on your own device. There is no server, no account and no tracking. You can erase all your data at any time in Settings.
+Everything stays in your own browser, on your own device. There is no server, no account and no tracking. YouTube and Google load their own content when you use videos or connect a calendar. You can erase all your data at any time in Settings.
 
 ## Install on your phone
 
