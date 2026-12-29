@@ -39,7 +39,7 @@ textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
 <section class="card plan"><div id="today" aria-live="polite"><h2>One moment…</h2></div><p id="tom" hidden></p><a class="link" href="https://calendar.google.com/calendar/r/day" target="_blank" rel="noopener">Change it in Google Calendar ↗</a></section>
 <main id="steps"></main>
 <footer><p>Stop any foot exercise that makes the pain sharper.</p>
-<details class="card fold"><summary>My videos</summary>
+<details class="card fold"><summary>Customized videos</summary>
 <label for="vu">YouTube link</label><input id="vu" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
 <label for="vs">Add it to</label><select id="vs"></select>
 <label for="vt">Name</label><input id="vt" autocomplete="off" maxlength="60">
@@ -69,7 +69,7 @@ textarea{height:120px;font-family:ui-monospace,monospace;font-size:13px}
 {
 /* To add a video: [YouTube id, title, who, minutes] */
 const STEPS=[
- {id:'feet',n:'Feet',s:'every day, 5 to 11 min',v:[
+ {id:'feet',n:'Heel plantar fasciitis',s:'5 to 11 min',v:[
   ['jtBEmMPO6R0','Plantar fasciitis routine','Run Better with Ash',11],
   ['kYqnbQNzxko','Yoga for plantar fasciitis and heel pain','Yoga with Joelle',11],
   ['MEDbakjzl2Y','Release toes, feet and ankles (small ball)','Julia Reppel',7],
@@ -90,13 +90,13 @@ const STEPS=[
   ['98jrkHkOfsM','Lower body mobility','Vicky Plamenova',5],
   ['vD5zKJ6ZTDU','Morning mobility','Primal Mobility',5],
   ['Bpsoqk8v_bE','Daily mobility, all standing','Lucy Wyndham-Read',5]]},
- {id:'runner',n:'Runner strength',v:[
+ {id:'runner',n:'Runner-specific workouts',s:'11 to 35 min',v:[
   ['6PWmq52I-JY','Strength in Running (gentle)','',30],
   ['U3Ek7BazKwU','Strength workout every runner needs (heavy)','Nourish Move Love',35],
   ['MO7w7ojcEck','Core for runners, no equipment','Nourish Move Love',11],
   ['R_tb3bpU8x0','Bodyweight strength for runners','mobility by julia reppel',31],
   ['dSEobUGK7U4','Home workout for runners, no equipment','The Running Channel',29]]},
- {id:'full',n:'Workout',s:'Esvaran, 24 to 27 min',v:[
+ {id:'full',n:'Workout',s:'Cosmic Fit, 24 to 27 min',v:[
   ['ZrepZcqYma8','Bodyweight, no equipment','Esvaran Fitness',24],
   ['LjHGAaFfgnE','One dumbbell','Esvaran Fitness',26],
   ['b-LMuKIdMYM','Dumbbells and cardio','Esvaran Fitness',24],
@@ -156,7 +156,7 @@ function fold(id,name,sub,list){
  list.forEach(s=>{if(id!==s.id)d.append(el('h3','',s.n));d.append(video(s))});return d}
 function draw(focus){
  const [feet,warm,runner,full,cool]=STEPS,one=s=>fold(s.id,s.n,s.s,[s]);
- $('steps').replaceChildren(one(feet),...(busy?[one(warm)]:[]),one(full),...(busy?[one(cool)]:[]),fold('other','Other videos','',busy?[runner]:[runner,warm,cool]));
+ $('steps').replaceChildren(one(feet),one(warm),one(full),one(cool),one(runner));
  if(focus&&$(focus))$(focus).focus({preventScroll:true});
 }
 /* plain text only; drops link lines and the "original plan" note */
@@ -168,7 +168,7 @@ const isWorkout=t=>/🏋|workout/i.test(t||'');
 function show(list){
  const now=list.filter(e=>on(e,day)&&e.status!=='cancelled'),tk=key(plus(new Date(),1)),tom=list.filter(e=>on(e,tk)&&e.status!=='cancelled');
  runDay=now.some(e=>/🏃|\brun\b/i.test(e.summary||'')&&!/strength/i.test(e.summary||''));busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
- if(!now.length)say('Nothing planned today','Just your feet today.');
+ if(!now.length)say('Nothing planned today','Just your heel exercises today.');
  else{$('today').replaceChildren();now.forEach(e=>{
   $('today').append(el('h2','',e.summary||'Workout'));const d=plain(e.description);if(d)$('today').append(el('p','',d))})}
  if(openedFor!==day){openedFor=day;if(now.some(e=>isWorkout(e.summary)))opened.add('full');else opened.delete('full')}
