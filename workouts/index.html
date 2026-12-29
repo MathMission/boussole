@@ -163,12 +163,18 @@ function draw(focus){
 const plain=h=>(new DOMParser().parseFromString(String(h||'').replace(/<br\s*\/?>|<\/p>/gi,'\n'),'text/html').body.textContent||'').split('\n').filter(l=>l.trim()&&!/https?:/.test(l)&&!/^original plan/i.test(l.trim())).join('\n').trim();
 const on=(e,k)=>{const s=e.start||{},n=e.end||{};return s.date?s.date<=k&&k<(n.date||s.date+'~'):!!s.dateTime&&key(new Date(s.dateTime))===k};
 function say(t,p){$('today').replaceChildren(el('h2','',t));if(p)$('today').append(el('p','',p))}
+/* no link in the event: find the video from its title (trainer or "strength", then minutes and words) */
+function guess(t){t=String(t||'').toLowerCase();const i=/e[sz][vw]aran|a[sz][vwf]aran|full body/.test(t)?3:/strength|core for runners/.test(t)?2:-1;if(i<0)return null;
+ const min=+((t.match(/(\d+)\s*-?\s*min/)||[])[1]||0),L=every(i).filter(v=>!hidden.includes(v[0]));if(!L.length)return null;
+ const score=v=>(min&&v[3]===min?3:0)+v[1].toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3&&t.includes(w)).length;
+ const top=Math.max(...L.map(score)),best=L.filter(v=>score(v)===top);const [y,m,d]=day.split('-').map(Number);
+ return best[Math.floor(Date.UTC(y,m-1,d)/864e5)%best.length][0]}
 function show(list){
  const now=list.filter(e=>on(e,day)&&e.status!=='cancelled'),tk=key(plus(new Date(),1)),tom=list.filter(e=>on(e,tk)&&e.status!=='cancelled');
  cal={};runDay=now.some(e=>/🏃|\brun\b/i.test(e.summary||'')&&!/strength/i.test(e.summary||''));busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
  if(!now.length)say('Nothing planned today','Just your feet today.');
  else{$('today').replaceChildren();now.forEach(e=>{
-  for(const m of String(e.description||'').matchAll(/(?:v=|youtu\.be\/)([\w-]{11})/g))cal[m[1]]=e.summary||'Workout';
+  const ids=[...String(e.description||'').matchAll(/(?:v=|youtu\.be\/)([\w-]{11})/g)].map(m=>m[1]);if(!ids.length){const g=guess(e.summary);if(g)ids.push(g)}ids.forEach(x=>cal[x]=e.summary||'Workout');
   $('today').append(el('h2','',e.summary||'Workout'));const d=plain(e.description);if(d)$('today').append(el('p','',d))})}
  $('tom').hidden=false;$('tom').textContent='Tomorrow: '+(tom.map(e=>e.summary||'Workout').join(', ')||'nothing planned');
  draw();
