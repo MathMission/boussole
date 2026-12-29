@@ -23,7 +23,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 summary{list-style:none;cursor:pointer;min-height:58px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;color:var(--ink)}
 summary::-webkit-details-marker{display:none}summary small{font-weight:400;font-size:14px;color:var(--muted);flex:1}
 summary::after{content:"";width:9px;height:9px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px 0 auto}details[open]>summary::after{transform:rotate(45deg)}
-.now h2{font-size:17px;margin-bottom:10px}h3{font-size:15px;margin:14px 0 8px}
+h3{font-size:15px;margin:14px 0 8px}
 .pic,.frame{display:block;position:relative;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;background:#10204a;cursor:pointer}
 .pic img,.frame iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
 .pic i{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:rgba(31,95,209,.92);display:grid;place-items:center}
@@ -96,7 +96,7 @@ const STEPS=[
   ['MO7w7ojcEck','Core for runners, no equipment','Nourish Move Love',11],
   ['R_tb3bpU8x0','Bodyweight strength for runners','mobility by julia reppel',31],
   ['dSEobUGK7U4','Home workout for runners, no equipment','The Running Channel',29]]},
- {id:'full',n:'Esvaran full body',v:[
+ {id:'full',n:'Workout',s:'Esvaran, 24 to 27 min',v:[
   ['ZrepZcqYma8','Bodyweight, no equipment','Esvaran Fitness',24],
   ['LjHGAaFfgnE','One dumbbell','Esvaran Fitness',26],
   ['b-LMuKIdMYM','Dumbbells and cardio','Esvaran Fitness',24],
@@ -124,11 +124,14 @@ const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElemen
 const KEY='move.v1';let pick={};try{pick=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
-let day='',busy=true,runDay=false,cal={},turn=0,playing=null;
+let day='',busy=true,runDay=false,openedFor='',turn=0,playing=null;
 const UK='move.cal';let url='';try{url=localStorage.getItem(UK)||''}catch(e){}
 
 /* a different video each day; Another changes it for today only */
-const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;const own=s.v.findIndex(v=>cal[v[0]]);if(own>=0)return own;if(s.id==='warm'&&runDay)return Math.max(0,s.v.findIndex(v=>v[0]==='F7nY1Tl7qd8'));const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
+/* the workout moves on to the next video only once one has been played */
+const LK='move.last';let last=null;try{last=JSON.parse(localStorage.getItem(LK))}catch(e){}
+const played=(s,i)=>{if(s.id!=='full')return;last={id:s.v[i][0],i,d:day};try{localStorage.setItem(LK,JSON.stringify(last))}catch(e){}};
+const pickOf=s=>{const p=pick[s.id];if(p&&p.d===day)return p.i%s.v.length;if(s.id==='full'){if(!last)return 0;const at=s.v.findIndex(v=>v[0]===last.id);return at<0?last.i%s.v.length:last.d===day?at:(at+1)%s.v.length}if(s.id==='warm'&&runDay)return Math.max(0,s.v.findIndex(v=>v[0]==='F7nY1Tl7qd8'));const [y,m,d]=day.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)%s.v.length};
 const opened=new Set();
 let gone=null;
 function saveHidden(){try{localStorage.setItem(HK,JSON.stringify(hidden))}catch(e){}merge();playing=null;draw();list()}
@@ -137,11 +140,11 @@ function video(s){
  const f=document.createDocumentFragment(),i=pickOf(s),v=s.v[i],row=el('div','row');
  let box;
  if(playing===s.id){box=el('div','frame');const p=el('iframe');p.src='https://www.youtube-nocookie.com/embed/'+v[0]+'?autoplay=1&playsinline=1&rel=0';p.title=v[1];p.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';p.allowFullscreen=true;box.append(p)}
- else{box=el('button','pic');box.id='pic-'+s.id;box.setAttribute('aria-label','Play '+v[1]);const m=el('img');m.src='https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg';m.alt='';m.loading='lazy';m.onerror=()=>m.remove();box.append(m,el('i'));box.onclick=()=>{playing=s.id;draw()}}
+ else{box=el('button','pic');box.id='pic-'+s.id;box.setAttribute('aria-label','Play '+v[1]);const m=el('img');m.src='https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg';m.alt='';m.loading='lazy';m.onerror=()=>m.remove();box.append(m,el('i'));box.onclick=()=>{played(s,i);playing=s.id;draw()}}
 
  if(s.v.length>1){const b=el('button','link','Another ↻');b.id='next-'+s.id;b.setAttribute('aria-label','Another '+s.n+' video');
   b.onclick=()=>{gone=null;if(playing===s.id)playing=null;pick[s.id]={i:(i+1)%s.v.length,d:day};try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}draw(b.id)};row.append(b)}
- const yt=el('a','more','YouTube ↗');yt.href='https://www.youtube.com/watch?v='+v[0];yt.target='_blank';yt.rel='noopener';yt.setAttribute('aria-label','Open in YouTube');row.append(yt);
+ const yt=el('a','more','YouTube ↗');yt.href='https://www.youtube.com/watch?v='+v[0];yt.target='_blank';yt.rel='noopener';yt.setAttribute('aria-label','Open in YouTube');yt.onclick=()=>played(s,i);row.append(yt);
  if(s.v.length>1&&STEPS.includes(s)){const x=el('button','link quiet','Remove');x.id='rm-'+s.id;x.setAttribute('aria-label','Remove '+v[1]);x.onclick=()=>{hidden.push(v[0]);gone={s:s.id,id:v[0],t:v[1]};pick[s.id]={i,d:day};saveHidden()};row.append(x)}
  f.append(box,el('p','t',v[1]),el('p','by',[v[3]?v[3]+' min':'',v[2]].filter(Boolean).join(', ')),row);
  if(gone&&gone.s===s.id){const g=el('div','row gone'),u=el('button','link','Undo');g.setAttribute('role','status');u.onclick=()=>putBack(gone.id);g.append(el('span','','Removed “'+gone.t+'”'),u);f.append(g)}
@@ -150,36 +153,29 @@ function video(s){
 function fold(id,name,sub,list){
  const d=el('details','card fold'),h=el('summary','',name);h.append(el('small','',sub||''));d.append(h);d.open=opened.has(id);
  d.ontoggle=()=>{if(d.open)opened.add(id);else{opened.delete(id);if(d.isConnected&&list.some(s=>s.id===playing)){playing=null;draw()}}};
- list.forEach(s=>{if(list.length>1)d.append(el('h3','',s.n));d.append(video(s))});return d}
+ list.forEach(s=>{if(id!==s.id)d.append(el('h3','',s.n));d.append(video(s))});return d}
 function draw(focus){
- const [feet,warm,runner,full,cool]=STEPS,has=s=>every(STEPS.indexOf(s)).some(v=>cal[v[0]]),strong=[runner,full],now=strong.filter(has),known=new Set(STEPS.flatMap((s,i)=>every(i).map(v=>v[0])));
- const extra=Object.keys(cal).filter(k=>!known.has(k)).map(k=>({id:'x'+k,n:cal[k],v:[[k,cal[k],'',0]]}));
- const main=[...now,...extra],rest=strong.filter(s=>!now.includes(s)),others=busy?rest:[warm,...rest,cool];
- const open=s=>{const c=el('section','card now');c.append(el('h2','',s.n),video(s));return c};
- $('steps').replaceChildren(fold('feet',feet.n,feet.s,[feet]),...(busy?[fold('warm',warm.n,warm.s,[warm])]:[]),...main.map(open),...(busy?[fold('cool',cool.n,cool.s,[cool])]:[]),...(others.length?[fold('other','Other videos','',others)]:[]));
+ const [feet,warm,runner,full,cool]=STEPS,one=s=>fold(s.id,s.n,s.s,[s]);
+ $('steps').replaceChildren(one(feet),...(busy?[one(warm)]:[]),one(full),...(busy?[one(cool)]:[]),fold('other','Other videos','',busy?[runner]:[runner,warm,cool]));
  if(focus&&$(focus))$(focus).focus({preventScroll:true});
 }
 /* plain text only; drops link lines and the "original plan" note */
 const plain=h=>(new DOMParser().parseFromString(String(h||'').replace(/<br\s*\/?>|<\/p>/gi,'\n'),'text/html').body.textContent||'').split('\n').filter(l=>l.trim()&&!/https?:/.test(l)&&!/^original plan/i.test(l.trim())).join('\n').trim();
 const on=(e,k)=>{const s=e.start||{},n=e.end||{};return s.date?s.date<=k&&k<(n.date||s.date+'~'):!!s.dateTime&&key(new Date(s.dateTime))===k};
 function say(t,p){$('today').replaceChildren(el('h2','',t));if(p)$('today').append(el('p','',p))}
-/* no link in the event: find the video from its title (trainer or "strength", then minutes and words) */
-function guess(t){t=String(t||'').toLowerCase();const i=/e[sz][vw]aran|a[sz][vwf]aran|full body/.test(t)?3:/strength|core for runners/.test(t)?2:-1;if(i<0)return null;
- const min=+((t.match(/(\d+)\s*-?\s*min/)||[])[1]||0),L=every(i).filter(v=>!hidden.includes(v[0]));if(!L.length)return null;
- const score=v=>(min&&v[3]===min?3:0)+v[1].toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3&&t.includes(w)).length;
- const top=Math.max(...L.map(score)),best=L.filter(v=>score(v)===top);const [y,m,d]=day.split('-').map(Number);
- return best[Math.floor(Date.UTC(y,m-1,d)/864e5)%best.length][0]}
+/* a workout day: the title has the word workout or the lifting emoji */
+const isWorkout=t=>/🏋|workout/i.test(t||'');
 function show(list){
  const now=list.filter(e=>on(e,day)&&e.status!=='cancelled'),tk=key(plus(new Date(),1)),tom=list.filter(e=>on(e,tk)&&e.status!=='cancelled');
- cal={};runDay=now.some(e=>/🏃|\brun\b/i.test(e.summary||'')&&!/strength/i.test(e.summary||''));busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
+ runDay=now.some(e=>/🏃|\brun\b/i.test(e.summary||'')&&!/strength/i.test(e.summary||''));busy=now.some(e=>!/^\W*(rest|repos)\b/i.test(e.summary||''));
  if(!now.length)say('Nothing planned today','Just your feet today.');
  else{$('today').replaceChildren();now.forEach(e=>{
-  const ids=[...String(e.description||'').matchAll(/(?:v=|youtu\.be\/)([\w-]{11})/g)].map(m=>m[1]);if(!ids.length){const g=guess(e.summary);if(g)ids.push(g)}ids.forEach(x=>cal[x]=e.summary||'Workout');
   $('today').append(el('h2','',e.summary||'Workout'));const d=plain(e.description);if(d)$('today').append(el('p','',d))})}
+ if(openedFor!==day){openedFor=day;if(now.some(e=>isWorkout(e.summary)))opened.add('full');else opened.delete('full')}
  $('tom').hidden=false;$('tom').textContent='Tomorrow: '+(tom.map(e=>e.summary||'Workout').join(', ')||'nothing planned');
  draw();
 }
-const fail=t=>{cal={};runDay=false;busy=true;$('tom').hidden=true;say('Your videos are ready',t||'I couldn’t read your calendar just now.');draw()};
+const fail=t=>{runDay=false;busy=true;$('tom').hidden=true;say('Your videos are ready',t||'I couldn’t read your calendar just now.');draw()};
 async function load(){
  const n=new Date(),mine=++turn;day=key(n);
  $('date').textContent=n.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});
